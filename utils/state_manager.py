@@ -24,6 +24,9 @@ def ensure_session_state():
             "run_sqli": True,
             "run_traversal": True,
             "run_headers": True,
+            "run_api_cors": True,
+            "run_ssrf": True,
+            "run_owasp2025": True,
             "auto_report": True,
         }
 

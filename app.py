@@ -44,6 +44,7 @@ except ImportError:
 from utils.state_manager import ensure_session_state, read_text_lines, append_log, ui_log, save_findings, load_findings, close_lab_log_handle, refresh_runtime_state, pipeline_stop_requested, request_pipeline_stop, clear_pipeline_stop
 
 
+from utils.ai_provider import AIProviderManager
 from utils.lab_manager import start_test_lab, stop_test_lab
 
 
@@ -115,19 +116,37 @@ with st.sidebar:
         st.success("✅ Test lab running at http://127.0.0.1:8080")
 
     st.divider()
-    st.subheader("🔍 Scan Modules")
+    st.subheader("🔍 Scan Modules (OWASP Top 10:2025)")
     st.session_state.config["run_xss"] = st.checkbox(
-        "Custom XSS Scanner", value=st.session_state.config["run_xss"]
+        "Custom XSS Scanner", value=st.session_state.config.get("run_xss", True)
     )
     st.session_state.config["run_sqli"] = st.checkbox(
-        "Custom SQLi Scanner", value=st.session_state.config["run_sqli"]
+        "Custom SQLi Scanner", value=st.session_state.config.get("run_sqli", True)
     )
     st.session_state.config["run_traversal"] = st.checkbox(
-        "Custom Path Traversal Scanner", value=st.session_state.config["run_traversal"]
+        "Custom Path Traversal Scanner", value=st.session_state.config.get("run_traversal", True)
     )
     st.session_state.config["run_headers"] = st.checkbox(
-        "Custom Security Header Scanner", value=st.session_state.config["run_headers"]
+        "Custom Security Header Scanner", value=st.session_state.config.get("run_headers", True)
     )
+    st.session_state.config["run_api_cors"] = st.checkbox(
+        "API / CORS / GraphQL Scanner", value=st.session_state.config.get("run_api_cors", True)
+    )
+    st.session_state.config["run_ssrf"] = st.checkbox(
+        "Open Redirect / SSRF Scanner", value=st.session_state.config.get("run_ssrf", True)
+    )
+    st.session_state.config["run_owasp2025"] = st.checkbox(
+        "Full OWASP Top 10:2025 Audit", value=st.session_state.config.get("run_owasp2025", True)
+    )
+
+    st.divider()
+    st.subheader("🤖 Auto-Detected AI Providers")
+    discovered_ai = AIProviderManager(timeout=1.2).discover_all()
+    if discovered_ai:
+        for p in discovered_ai:
+            st.caption(f"● `{p.provider}` / `{p.model}` ({p.status})")
+    else:
+        st.caption("No local Ollama/LM Studio or Gemini/OpenAI/Anthropic key active. Fallback regex engine ready.")
 
     st.divider()
     col_start_pipeline, col_stop_pipeline = st.columns(2)

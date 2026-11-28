@@ -2,70 +2,60 @@
   <img src="docs/assets/secloop-banner.svg" alt="SecLoop Banner" width="100%" />
 </p>
 
-# SecLoop — Autonomous Security Testing & Vulnerability Scanner
+# SecLoop — OWASP Top 10:2025 Security Testing & Dynamic AI Triage Pipeline
 
 [![Python](https://img.shields.io/badge/Python-3.10%2B-blue?logo=python)](https://python.org)
+[![OWASP](https://img.shields.io/badge/Standard-OWASP%20Top%2010%3A2025-ef4444)](scripts/owasp_top10_scanner.py)
 [![Streamlit](https://img.shields.io/badge/GUI-Streamlit-red?logo=streamlit)](https://streamlit.io)
 [![CVSS](https://img.shields.io/badge/Scoring-CVSS%20v3.1-06b6d4)](utils/cvss.py)
-[![AI Diagnostics](https://img.shields.io/badge/AI-Ollama%20%7C%20Qwen%202.5%20Coder-purple)](utils/ai_error_fixer.py)
+[![AI Discovery](https://img.shields.io/badge/AI-Dynamic%20Auto--Discovery-purple)](utils/ai_provider.py)
 [![Web Showcase](https://img.shields.io/badge/Website-Live%20Portal-10b981)](https://little-sufi.github.io/SecLoop/)
 [![License](https://img.shields.io/badge/License-MIT-green)](LICENSE)
 
-Created & Maintained by **[Amar Sufiyan KC (@Little-Sufi)](https://github.com/Little-Sufi)**
+Created & Maintained by **[Amar Sufiyan KC (@Little-Sufi)](https://github.com/Little-Sufi)** | **[Portfolio](https://little-sufi.github.io/)**
 
 ---
 
 ## Executive Overview
 
-**SecLoop** (formerly *Bug-Bounty-Pipeline*) is a multi-threaded, lab-safe web vulnerability assessment pipeline engineered for **baseline-verified detection**, **checkpointed auto-resume**, and **CVSS v3.1 HTML/Markdown reporting**.
+**SecLoop** (formerly *Bug-Bounty-Pipeline*) is a multi-threaded, lab-safe web & API vulnerability assessment framework aligned with **OWASP Top 10:2025**, **CVSS v3.1 base scoring**, **dynamic zero-hardcode AI provider auto-discovery**, and **baseline-verified false-positive filtering**.
 
 > **Strict Safety Guardrail:** Every scanner enforces `require_lab_target()` via `utils/lab_validation.py`, restricting scans by default to `localhost`, private RFC-1918 IPs, and explicit lab domains in `config.yaml`.
 
 ---
 
-## Verified Architecture & Capabilities
+## Verified Capabilities (Upgraded Edition)
 
-1. **Custom Differential Scanners (`scanners/`)**
-   - `CustomXSSScanner`: Reflected XSS detection verified against a clean baseline control request.
-   - `CustomSQLiScanner`: Error-based and time-based blind SQL injection testing with control-response comparison.
-   - `CustomTraversalScanner`: Path traversal / LFI verification against system file signatures.
-   - `CustomHeaderScanner`: Security header auditing (`CSP`, `HSTS`, `X-Frame-Options`, `X-Content-Type-Options`, `X-XSS-Protection`).
-2. **OWASP Top 10 & Recon Pipeline (`scripts/`)**
-   - `OWASPTop10Scanner` (`scripts/owasp_top10_scanner.py`): Automated checks across OWASP Top 10 (2021) categories A01–A10 with differential path/response validation.
-   - `recon.py`: Unified lab reconnaissance (Amass integration with fallback wordlist generation, directory enumeration, and subdomain takeover checks).
-3. **Resilient Orchestration & Local AI Diagnostics**
-   - `run-full-pipeline.py`: Multi-threaded `ThreadPoolExecutor` runner with `.pipeline_state.json` checkpointing and auto-resume.
-   - `utils/ai_error_fixer.py`: Connects to local **Ollama (`qwen2.5-coder:7b`)** for error diagnosis when running, with deterministic regex auto-remediation (`MissingModule`, `FileNotFound`, `NetworkTimeout`, permissions) as offline fallback.
-4. **CVSS v3.1 Scoring & Reporting (`utils/cvss.py`, `utils/report_generator.py`)**
-   - Computes official CVSS v3.1 Base Scores and vector strings (`CVSS:3.1/AV:.../AC:.../PR:.../UI:.../S:.../C:.../I:.../A:...`).
-   - Exports sanitized **HTML** and **Markdown** reports ready for remediation tracking.
-5. **Dual Interfaces & Built-In Vulnerable Lab**
-   - **Streamlit Web Dashboard (`app.py`)**: Live log viewer, scanner toggles, lab server launcher, and one-click CVSS v3.1 report downloads.
-   - **CLI Console (`main.py`)** & **Vulnerable Test Lab (`test_lab/test_lab_server.py`)** for safe offline validation.
-   - **Obsidian Knowledge Base**: Includes `Home.md` and `00-Complete-SecLoop-Guide.md` covering 30 bug bounty vulnerability methodologies.
+1. **OWASP Top 10:2025 Scanner (`scripts/owasp_top10_scanner.py`)**
+   - Updated from 2021 to full **2025 coverage (`A01:2025` – `A10:2025`)**: Broken Access Control (including consolidated SSRF & CORS checks), Security Misconfiguration, Software Supply Chain Failures (manifests & SRI checks), Cryptographic Failures, Injection, Insecure Design, Authentication Failures, Software/Data Integrity Failures (`alg=none` JWT checks), Security Logging/Alerting trace headers, and **A10:2025 Mishandling of Exceptional Conditions** (edge-input stack-trace/fail-open probes).
+2. **Differential Vulnerability & API Scanners (`scanners/`)**
+   - `CustomXSSScanner`, `CustomSQLiScanner`, `CustomTraversalScanner`, `CustomHeaderScanner`
+   - `CustomAPISecurityScanner` (`scanners/custom_api_cors_scanner.py`): CORS Origin reflection, exposed OpenAPI/Swagger documents, and GraphQL introspection checks.
+   - `CustomRedirectSSRFScanner` (`scanners/custom_ssrf_scanner.py`): Open redirect and URL parameter probes against control baselines.
+3. **Dynamic AI Auto-Discovery — Zero Hardcoded Models (`utils/ai_provider.py`, `utils/ai_error_fixer.py`)**
+   - Automatically detects whichever LLM engine you have running or configured at runtime:
+     - **Local Ollama** (`GET /api/ps` active VRAM models & `/api/tags` installed models — no hardcoded model name)
+     - **OpenAI-Compatible Local Servers** (LM Studio `:1234/v1/models`, vLLM `:8000/v1/models`, `LOCAL_LLM_URL`)
+     - **Cloud Providers** when env keys are set (`GEMINI_API_KEY`, `OPENAI_API_KEY`, `ANTHROPIC_API_KEY`)
+   - Deterministic regex auto-remediation runs automatically when no LLM is online.
+4. **Resilient Orchestration & CVSS v3.1 Reporting (`run-full-pipeline.py`, `utils/cvss.py`, `utils/report_generator.py`)**
+   - Multi-threaded execution with `.pipeline_state.json` checkpoint resume and sanitized HTML/Markdown CVSS v3.1 reports.
 
 ---
 
-## Quick Start & Testing
+## Quick Start (Kali / Debian PEP 668 Safe)
 
 ```bash
 git clone https://github.com/Little-Sufi/SecLoop.git
 cd SecLoop
-python3 -m venv venv && source venv/bin/activate
-pip install -r requirements.txt
+chmod +x run.sh
 
-# Run automated end-to-end tests against the built-in vulnerable lab
-pytest tests/ -v
+# Auto-detect active local Ollama / LM Studio or configured Gemini / OpenAI keys
+./run.sh --ai-status
 
-# Launch Streamlit dashboard
-streamlit run app.py
+# Run full pytest suite against built-in vulnerable test lab
+./run.sh --test
 
-# Or launch interactive CLI
-python3 main.py
+# Launch Streamlit dashboard cleanly inside .venv
+./run.sh --streamlit
 ```
-
----
-
-## Legal Disclaimer
-
-**SecLoop** is built strictly for authorized laboratory testing, educational research, and explicit-scope security assessments.
