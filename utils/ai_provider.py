@@ -1,16 +1,36 @@
 #!/usr/bin/env python3
-"""Dynamic AI Provider Auto-Discovery for SecLoop (Zero Hardcoded Models).
+"""Dynamic Multi-Provider AI Discovery & Inference for SecLoop (Zero Hardcoded Models).
 
-Discovers running local LLM engines (Ollama /api/tags + /api/ps, LM Studio,
-OpenAI-compatible localhost endpoints) and configured cloud APIs (Gemini, OpenAI,
-Anthropic) at runtime without hardcoding model names.
+Automatically loads .env (if present) and discovers:
+- Local runtimes: Ollama (/api/ps & /api/tags), LM Studio (:1234), vLLM (:8000), custom LOCAL_LLM_URL
+- Cloud APIs: Google Gemini, OpenAI, Anthropic Claude, Groq, OpenRouter, Mistral, DeepSeek, HuggingFace Router
 """
+from __future__ import annotations
+
+from dataclasses import asdict, dataclass
 import json
 import os
-import urllib.error
-import urllib.request
-from dataclasses import dataclass, asdict
+from pathlib import Path
 from typing import Any, Dict, List, Optional
+import urllib.request
+
+
+def _load_dotenv_if_present():
+    env_file = Path(__file__).resolve().parent.parent / ".env"
+    if not env_file.is_file():
+        return
+    try:
+        for line in env_file.read_text(encoding="utf-8", errors="ignore").splitlines():
+            s = line.strip()
+            if not s or s.startswith("#") or "=" not in s:
+                continue
+            k, v = s.split("=", 1)
+            k = k.strip()
+            v = v.strip().strip('"').strip("'")
+            if k and v and not os.environ.get(k):
+                os.environ[k] = v
+    except Exception:
+        pass
 
 
 @dataclass
@@ -19,7 +39,7 @@ class DiscoveredProvider:
     endpoint: str
     model: str
     kind: str  # "local" | "cloud"
-    status: str  # "active" | "configured"
+    status: str  # "active_in_memory" | "active" | "installed" | "configured"
 
     def to_dict(self) -> Dict[str, str]:
         return asdict(self)
@@ -28,7 +48,16 @@ class DiscoveredProvider:
 class AIProviderManager:
     """Dynamically detects available local or cloud AI engines and runs inference."""
 
-    def __init__(self, timeout: float = 2.5):
+    OPENAI_COMPAT_CLOUD = (
+        ("GROQ_API_KEY", "groq", "https://api.groq.com/openai/v1", "GROQ_MODEL"),
+        ("OPENROUTER_API_KEY", "openrouter", "https://openrouter.ai/api/v1", "OPENROUTER_MODEL"),
+        ("MISTRAL_API_KEY", "mistral", "https://api.mistral.ai/v1", "MISTRAL_MODEL"),
+        ("DEEPSEEK_API_KEY", "deepseek", "https://api.deepseek.com/v1", "DEEPSEEK_MODEL"),
+        ("HF_TOKEN", "huggingface", "https://router.huggingface.co/v1", "HF_MODEL"),
+    )
+
+    def __init__(self, timeout: float = 2.0):
+        _load_dotenv_if_present()
         self.timeout = timeout
 
     def _http_get_json(self, url: str, headers: Optional[Dict[str, str]] = None) -> Optional[Any]:
@@ -39,13 +68,23 @@ class AIProviderManager:
         except Exception:
             return None
 
-    def _http_post_json(self, url: str, payload: Dict[str, Any], headers: Optional[Dict[str, str]] = None, timeout: float = 15.0) -> Optional[Any]:
+    def _http_post_json(
+        self,
+        url: str,
+        payload: Dict[str, Any],
+        headers: Optional[Dict[str, str]] = None,
+        timeout: float = 20.0,
+    ) -> Optional[Any]:
         try:
             hdrs = {"Content-Type": "application/json"}
             if headers:
                 hdrs.update(headers)
-            data = json.dumps(payload).encode("utf-8")
-            req = urllib.request.Request(url, data=data, headers=hdrs, method="POST")
+            req = urllib.request.Request(
+                url,
+                data=json.dumps(payload).encode("utf-8"),
+                headers=hdrs,
+                method="POST",
+            )
             with urllib.request.urlopen(req, timeout=timeout) as resp:
                 return json.loads(resp.read().decode("utf-8", errors="replace"))
         except Exception:
@@ -78,12 +117,15 @@ class AIProviderManager:
         candidates = []
         custom_url = os.environ.get("LOCAL_LLM_URL", "").strip()
         if custom_url:
-            candidates.append(custom_url.rstrip("/"))
-        candidates.extend(["http://127.0.0.1:1234", "http://127.0.0.1:8000"])
+            candidates.append(("local_llm", custom_url.rstrip("/")))
+        candidates.extend([
+            ("lmstudio", "http://127.0.0.1:1234"),
+            ("vllm", "http://127.0.0.1:8000"),
+        ])
 
         found: List[DiscoveredProvider] = []
         seen = set()
-        for base in candidates:
+        for pname, base in candidates:
             if base in seen:
                 continue
             seen.add(base)
@@ -92,60 +134,59 @@ class AIProviderManager:
                 for item in data["data"]:
                     mid = item.get("id")
                     if mid:
-                        found.append(DiscoveredProvider("openai_compatible", base, mid, "local", "active"))
+                        found.append(DiscoveredProvider(pname, base, mid, "local", "active"))
         return found
+
+    def _query_first_model(self, endpoint: str, token: str) -> str:
+        data = self._http_get_json(f"{endpoint}/models", headers={"Authorization": f"Bearer {token}"})
+        if isinstance(data, dict) and isinstance(data.get("data"), list):
+            for item in data["data"]:
+                if item.get("id"):
+                    return str(item["id"])
+        return "auto-detect-on-call"
 
     def detect_cloud_providers(self) -> List[DiscoveredProvider]:
         found: List[DiscoveredProvider] = []
-        gemini_key = os.environ.get("GEMINI_API_KEY") or os.environ.get("GOOGLE_API_KEY")
+
+        gemini_key = (os.environ.get("GEMINI_API_KEY") or os.environ.get("GOOGLE_API_KEY") or "").strip()
         if gemini_key:
             model = os.environ.get("GEMINI_MODEL", "").strip()
             if not model:
                 data = self._http_get_json(f"https://generativelanguage.googleapis.com/v1beta/models?key={gemini_key}")
                 if isinstance(data, dict):
                     for item in data.get("models", []):
-                        methods = item.get("supportedGenerationMethods", [])
-                        if "generateContent" in methods:
+                        if "generateContent" in item.get("supportedGenerationMethods", []):
                             model = item.get("name", "").replace("models/", "")
                             break
-            found.append(
-                DiscoveredProvider(
-                    "gemini",
-                    "https://generativelanguage.googleapis.com/v1beta",
-                    model or "auto-detect-on-call",
-                    "cloud",
-                    "configured",
-                )
-            )
+            found.append(DiscoveredProvider("gemini", "https://generativelanguage.googleapis.com/v1beta", model or "auto-detect-on-call", "cloud", "configured"))
 
-        openai_key = os.environ.get("OPENAI_API_KEY")
+        openai_key = os.environ.get("OPENAI_API_KEY", "").strip()
         if openai_key:
-            model = os.environ.get("OPENAI_MODEL", "").strip()
+            model = os.environ.get("OPENAI_MODEL", "").strip() or self._query_first_model("https://api.openai.com/v1", openai_key)
+            found.append(DiscoveredProvider("openai", "https://api.openai.com/v1", model, "cloud", "configured"))
+
+        anthropic_key = os.environ.get("ANTHROPIC_API_KEY", "").strip()
+        if anthropic_key:
+            model = os.environ.get("ANTHROPIC_MODEL", "").strip()
             if not model:
                 data = self._http_get_json(
-                    "https://api.openai.com/v1/models",
-                    headers={"Authorization": f"Bearer {openai_key}"},
+                    "https://api.anthropic.com/v1/models",
+                    headers={"x-api-key": anthropic_key, "anthropic-version": "2023-06-01"},
                 )
-                if isinstance(data, dict):
-                    ids = [m.get("id", "") for m in data.get("data", []) if "gpt" in m.get("id", "") or "o" in m.get("id", "")]
-                    if ids:
-                        model = sorted(ids)[0]
-            found.append(
-                DiscoveredProvider("openai", "https://api.openai.com/v1", model or "auto-detect-on-call", "cloud", "configured")
-            )
+                if isinstance(data, dict) and isinstance(data.get("data"), list) and data["data"]:
+                    model = data["data"][0].get("id", "")
+            found.append(DiscoveredProvider("anthropic", "https://api.anthropic.com/v1", model or "configured-via-env", "cloud", "configured"))
 
-        anthropic_key = os.environ.get("ANTHROPIC_API_KEY")
-        if anthropic_key:
-            model = os.environ.get("ANTHROPIC_MODEL", "").strip() or "configured-via-env"
-            found.append(DiscoveredProvider("anthropic", "https://api.anthropic.com/v1", model, "cloud", "configured"))
+        for env_key, pname, endpoint, model_env in self.OPENAI_COMPAT_CLOUD:
+            token = os.environ.get(env_key, "").strip()
+            if token:
+                model = os.environ.get(model_env, "").strip() or self._query_first_model(endpoint, token)
+                found.append(DiscoveredProvider(pname, endpoint, model, "cloud", "configured"))
+
         return found
 
     def discover_all(self) -> List[DiscoveredProvider]:
-        providers: List[DiscoveredProvider] = []
-        providers.extend(self.detect_ollama())
-        providers.extend(self.detect_openai_compatible_local())
-        providers.extend(self.detect_cloud_providers())
-        return providers
+        return self.detect_ollama() + self.detect_openai_compatible_local() + self.detect_cloud_providers()
 
     def select_best_provider(self, preferred: Optional[str] = None) -> Optional[DiscoveredProvider]:
         all_p = self.discover_all()
@@ -155,7 +196,6 @@ class AIProviderManager:
             for p in all_p:
                 if preferred.lower() in (p.provider.lower(), p.model.lower()):
                     return p
-        # Prefer active local loaded model -> installed local -> configured cloud
         for status in ("active_in_memory", "active", "installed", "configured"):
             for p in all_p:
                 if p.status == status:
@@ -168,46 +208,53 @@ class AIProviderManager:
             return None
 
         if target.provider == "ollama":
-            res = self._http_post_json(
-                f"{target.endpoint}/api/generate",
-                {"model": target.model, "prompt": prompt, "stream": False},
-            )
+            res = self._http_post_json(f"{target.endpoint}/api/generate", {"model": target.model, "prompt": prompt, "stream": False})
             if isinstance(res, dict) and res.get("response"):
                 return {"provider": "ollama", "model": target.model, "text": res["response"].strip()}
-
-        elif target.provider == "openai_compatible":
-            res = self._http_post_json(
-                f"{target.endpoint}/v1/chat/completions",
-                {"model": target.model, "messages": [{"role": "user", "content": prompt}], "temperature": 0.2},
-            )
-            if isinstance(res, dict) and res.get("choices"):
-                txt = res["choices"][0].get("message", {}).get("content", "").strip()
-                if txt:
-                    return {"provider": target.provider, "model": target.model, "text": txt}
 
         elif target.provider == "gemini":
             key = os.environ.get("GEMINI_API_KEY") or os.environ.get("GOOGLE_API_KEY")
             if key and target.model != "auto-detect-on-call":
-                url = f"{target.endpoint}/models/{target.model}:generateContent?key={key}"
-                res = self._http_post_json(url, {"contents": [{"parts": [{"text": prompt}]}]})
-                try:
-                    txt = res["candidates"][0]["content"]["parts"][0]["text"].strip()
-                    return {"provider": "gemini", "model": target.model, "text": txt}
-                except Exception:
-                    pass
-
-        elif target.provider == "openai":
-            key = os.environ.get("OPENAI_API_KEY")
-            if key and target.model != "auto-detect-on-call":
                 res = self._http_post_json(
-                    f"{target.endpoint}/chat/completions",
-                    {"model": target.model, "messages": [{"role": "user", "content": prompt}]},
-                    headers={"Authorization": f"Bearer {key}"},
+                    f"{target.endpoint}/models/{target.model}:generateContent?key={key}",
+                    {"contents": [{"parts": [{"text": prompt}]}]},
                 )
                 try:
-                    txt = res["choices"][0]["message"]["content"].strip()
-                    return {"provider": "openai", "model": target.model, "text": txt}
+                    return {"provider": "gemini", "model": target.model, "text": res["candidates"][0]["content"]["parts"][0]["text"].strip()}
                 except Exception:
-                    pass
+                    return None
+
+        elif target.provider == "anthropic":
+            key = os.environ.get("ANTHROPIC_API_KEY")
+            if key and target.model != "configured-via-env":
+                res = self._http_post_json(
+                    f"{target.endpoint}/messages",
+                    {"model": target.model, "max_tokens": 600, "messages": [{"role": "user", "content": prompt}]},
+                    headers={"x-api-key": key, "anthropic-version": "2023-06-01"},
+                )
+                try:
+                    return {"provider": "anthropic", "model": target.model, "text": res["content"][0]["text"].strip()}
+                except Exception:
+                    return None
+
+        else:
+            key_map = {
+                "openai": os.environ.get("OPENAI_API_KEY", ""),
+                "groq": os.environ.get("GROQ_API_KEY", ""),
+                "openrouter": os.environ.get("OPENROUTER_API_KEY", ""),
+                "mistral": os.environ.get("MISTRAL_API_KEY", ""),
+                "deepseek": os.environ.get("DEEPSEEK_API_KEY", ""),
+                "huggingface": os.environ.get("HF_TOKEN", ""),
+            }
+            hdrs = {"Authorization": f"Bearer {key_map[target.provider]}"} if target.provider in key_map and key_map[target.provider] else {}
+            res = self._http_post_json(
+                f"{target.endpoint}/chat/completions" if target.endpoint.endswith("/v1") else f"{target.endpoint}/v1/chat/completions",
+                {"model": target.model, "messages": [{"role": "user", "content": prompt}], "temperature": 0.2},
+                headers=hdrs,
+            )
+            try:
+                return {"provider": target.provider, "model": target.model, "text": res["choices"][0]["message"]["content"].strip()}
+            except Exception:
+                return None
 
         return None

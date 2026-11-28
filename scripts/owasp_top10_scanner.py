@@ -186,16 +186,31 @@ class OWASPTop10Scanner:
     # A03:2025 - Software Supply Chain Failures (Expanded in 2025)
     def scan_a03_supply_chain_failures(self):
         print("\n[*] Scanning A03:2025 Software Supply Chain Failures...")
-        for mf in ("/package.json", "/package-lock.json", "/requirements.txt", "/composer.json", "/.github/workflows"):
+        ctrl = self._safe_get(f"{self.target}/nonexistent_{os.urandom(4).hex()}.json", allow_redirects=False)
+        manifest_probes = (
+            ("/package.json", ('"dependencies"', '"devdependencies"', '"name"')),
+            ("/package-lock.json", ('"lockfileversion"', '"packages"', '"dependencies"')),
+            ("/requirements.txt", ("==", ">=", "pytest", "requests", "flask", "django")),
+            ("/composer.json", ('"require"', '"autoload"', '"name"')),
+            ("/.github/workflows", ("workflows", "jobs:", "runs-on:")),
+        )
+        for mf, markers in manifest_probes:
             resp = self._safe_get(f"{self.target}{mf}", allow_redirects=False)
-            if resp and resp.status_code == 200 and len(resp.content) > 20 and "not found" not in resp.text.lower():
+            if not resp or resp.status_code != 200 or len(resp.content) <= 20:
+                continue
+            low = resp.text.lower()
+            if "<html" in low or "<!doctype html" in low or "not found" in low:
+                continue
+            if ctrl and resp.status_code == ctrl.status_code and len(resp.content) == len(ctrl.content):
+                continue
+            if any(marker in low for marker in markers):
                 self.log_finding(
                     "A03:2025 - Software Supply Chain Failures",
                     f"Exposed Dependency / Build Manifest: {mf}",
                     f"Publicly accessible {mf} exposes third-party component versions and build metadata.",
                     "Medium",
                     resp.text[:240],
-                    [f"GET {mf} -> 200 ({len(resp.content)} bytes)"],
+                    [f"GET {mf} -> 200 ({len(resp.content)} bytes)", "Verified manifest markers and non-HTML response"],
                 )
 
         home = self._safe_get(self.target)

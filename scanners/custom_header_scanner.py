@@ -38,10 +38,10 @@ class CustomHeaderScanner:
                 "severity": "MEDIUM",
                 "description": "Missing or misconfigured clickjacking protection",
             },
-            "X-XSS-Protection": {
-                "expected": ["1; mode=block"],
+            "Referrer-Policy": {
+                "expected": ["no-referrer", "strict-origin-when-cross-origin", "same-origin"],
                 "severity": "LOW",
-                "description": "Missing or misconfigured XSS protection header",
+                "description": "Missing Referrer-Policy header allowing URL referrer leakage",
             },
             "X-Content-Type-Options": {
                 "expected": ["nosniff"],
