@@ -42,7 +42,7 @@ def install_python_deps():
 
 def main():
     print("=" * 60)
-    print("🐛 Bug Bounty Pipeline - Auto Tool Installer")
+    print("🐛 SecLoop - Auto Tool Installer")
     print("=" * 60)
     print("\nWARNING: For LAB USE ONLY!")
     confirm = input("Continue? (y/N): ").strip().lower()

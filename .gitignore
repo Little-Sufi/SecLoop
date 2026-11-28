@@ -6,3 +6,6 @@ __pycache__/
 .fix_history.json
 .claude/
 .agents/
+
+.pytest_cache/
+output/

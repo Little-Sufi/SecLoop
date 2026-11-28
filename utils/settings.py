@@ -20,14 +20,14 @@ class Settings:
                 "ips": ["127.0.0.1", "::1", "0.0.0.0"],
             },
             "report": {
-                "company_name": "Your Lab Company Name",
-                "researcher_name": "Your Name",
+                "company_name": "SecLoop Security Lab",
+                "researcher_name": "Amar Sufiyan KC",
             },
             "targets": ["http://127.0.0.1:8080"],
             "headers": {
-                "user_agent": "BugBountyPipeline/1.0 (Authorized Security Lab)",
+                "user_agent": "SecLoop/1.0 (Authorized Security Lab)",
                 "custom_headers": {
-                    "X-Bug-Bounty": "authorized-lab-test"
+                    "X-SecLoop": "authorized-lab-test"
                 }
             },
             "proxy": {

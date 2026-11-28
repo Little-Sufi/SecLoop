@@ -1,4 +1,4 @@
-# 🐛 Ultimate Bug Bounty Pipeline: Complete Master Guide
+# 🐛 SecLoop: Complete Master Guide
 
 > [!DANGER]
 > **STRICTLY FOR AUTHORIZED BUG BOUNTY PROGRAMS & LAB USE ONLY!**
@@ -61,13 +61,13 @@
 
 ### Windows
 ```batch
-cd Bug-Bounty-Pipeline
+cd SecLoop
 run.bat
 ```
 
 ### Linux/macOS
 ```bash
-cd Bug-Bounty-Pipeline
+cd SecLoop
 chmod +x run.sh
 ./run.sh
 ```

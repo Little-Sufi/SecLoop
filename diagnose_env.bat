@@ -1,7 +1,7 @@
 @echo off
 setlocal enabledelayedexpansion
 echo ========================================
-echo Bug Bounty Pipeline: Environment Diagnostic
+echo SecLoop: Environment Diagnostic
 echo ========================================
 echo.
 echo WARNING: FOR AUTHORIZED LAB USE ONLY!

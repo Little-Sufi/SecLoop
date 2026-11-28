@@ -17,7 +17,7 @@ class CustomHeaderScanner:
         self.session = requests.Session()
         from utils.settings import settings
         headers_config = settings.get("headers", {})
-        user_agent = headers_config.get("user_agent", "BugBountyPipeline/1.0")
+        user_agent = headers_config.get("user_agent", "SecLoop/1.0")
         custom_headers = headers_config.get("custom_headers", {})
         self.session.headers.update({"User-Agent": user_agent})
         if custom_headers:

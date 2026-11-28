@@ -24,7 +24,7 @@ def run_custom_pipeline_worker(config: dict):
     ]
 
     append_log("=" * 80)
-    append_log("Starting Custom Bug Bounty Pipeline")
+    append_log("Starting SecLoop Security Pipeline")
     append_log("=" * 80)
     append_log(f"Target: {target}")
 

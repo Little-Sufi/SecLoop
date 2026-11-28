@@ -1,0 +1,5 @@
+<script>alert('secloop')</script>
+"><script>alert(1)</script>
+<img src=x onerror=alert('secloop')>
+<svg onload=alert('secloop')>
+'"><svg/onload=alert(1)>

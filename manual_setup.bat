@@ -1,6 +1,6 @@
 @echo off
 echo ========================================
-echo Bug Bounty Pipeline: Manual Setup
+echo SecLoop: Manual Setup
 echo ========================================
 echo.
 echo WARNING: FOR AUTHORIZED LAB USE ONLY!

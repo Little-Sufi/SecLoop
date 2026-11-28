@@ -88,7 +88,7 @@ class InteractiveDashboard:
         while True:
             self.clear_screen()
             print(f"{BLUE}{BOLD}" + "=" * 70 + f"{RESET}")
-            print(f"{BLUE}{BOLD}   🐛 ULTIMATE BUG BOUNTY PIPELINE DASHBOARD {RESET}")
+            print(f"{BLUE}{BOLD}   🐛 SECLOOP SECURITY PIPELINE DASHBOARD {RESET}")
             print(f"{BLUE}{BOLD}" + "=" * 70 + f"{RESET}")
             print(self.get_status_summary())
             print(f"{BLUE}{BOLD}" + "-" * 70 + f"{RESET}")

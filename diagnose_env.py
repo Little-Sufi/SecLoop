@@ -65,7 +65,7 @@ def find_python() -> list[tuple[str, str]]:
 
 def main():
     print("=" * 60)
-    print("Bug Bounty Pipeline: Python Diagnostic")
+    print("SecLoop: Python Diagnostic")
     print("=" * 60)
     print()
     print("WARNING: FOR AUTHORIZED LAB USE ONLY!")

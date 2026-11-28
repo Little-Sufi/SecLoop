@@ -1,0 +1,95 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>SecLoop — Autonomous Security Testing & CVSS v3.1 Calculator</title>
+  <link rel="icon" href="assets/secloop-logo.svg" type="image/svg+xml" />
+  <style>
+:root { --bg:#060911; --card:#0d1424; --border:#1e293b; --text:#e2e8f0; --muted:#94a3b8; --accent:#22d3ee; --accent2:#10b981; }
+* { box-sizing:border-box; margin:0; padding:0; }
+body { font-family:Inter,system-ui,-apple-system,sans-serif; background:var(--bg); color:var(--text); line-height:1.6; }
+.wrap { max-width:1100px; margin:0 auto; padding:28px 20px 64px; }
+nav { display:flex; justify-content:space-between; align-items:center; padding:14px 0 28px; border-bottom:1px solid var(--border); flex-wrap:wrap; gap:12px; }
+.brand { display:flex; align-items:center; gap:12px; font-weight:800; font-size:1.15rem; color:#f8fafc; text-decoration:none; }
+.brand img { width:36px; height:36px; border-radius:8px; }
+.links { display:flex; gap:14px; flex-wrap:wrap; }
+.links a { color:var(--muted); text-decoration:none; font-size:.92rem; font-weight:500; }
+.links a:hover { color:var(--accent); }
+.hero { padding:42px 0 32px; }
+.pill { display:inline-block; padding:4px 12px; border-radius:999px; font-size:.78rem; font-weight:700; letter-spacing:.04em; background:#083344; color:#67e8f9; border:1px solid #0e7490; margin-bottom:14px; }
+h1 { font-size:clamp(2rem,4vw,2.9rem); line-height:1.15; margin-bottom:14px; color:#f8fafc; }
+.lead { color:var(--muted); max-width:760px; font-size:1.05rem; margin-bottom:24px; }
+.cta { display:flex; gap:12px; flex-wrap:wrap; }
+.btn { display:inline-flex; align-items:center; gap:8px; padding:10px 18px; border-radius:10px; font-weight:600; text-decoration:none; font-size:.94rem; border:1px solid var(--border); color:var(--text); background:var(--card); cursor:pointer; }
+.btn.primary { background:linear-gradient(135deg,#06b6d4,#10b981); color:#041019; border:none; }
+.grid { display:grid; grid-template-columns:repeat(auto-fit,minmax(260px,1fr)); gap:16px; margin:28px 0; }
+.card { background:var(--card); border:1px solid var(--border); border-radius:14px; padding:20px; }
+.card h3 { font-size:1.05rem; margin-bottom:8px; color:#f8fafc; }
+.card p, .card li { color:var(--muted); font-size:.92rem; }
+code, pre { font-family:ui-monospace,SFMono-Regular,Menlo,monospace; background:#03060c; border:1px solid var(--border); border-radius:8px; }
+pre { padding:14px; overflow-x:auto; font-size:.86rem; color:#cbd5e1; margin-top:12px; }
+input, select { background:#03060c; color:#f8fafc; border:1px solid var(--border); border-radius:8px; padding:9px 12px; font-size:.92rem; }
+footer { margin-top:48px; padding-top:20px; border-top:1px solid var(--border); color:var(--muted); font-size:.85rem; display:flex; justify-content:space-between; flex-wrap:wrap; gap:10px; }
+</style>
+</head>
+<body>
+  <div class="wrap">
+    <nav>
+      <a class="brand" href="https://little-sufi.github.io/"><img src="assets/secloop-logo.svg" alt="SecLoop — Autonomous Security Testing & CVSS v3.1 Calculator" /><span>SecLoop</span></a>
+      <div class="links">
+        <a href="https://little-sufi.github.io/">Portfolio Hub</a>
+        <a href="https://github.com/Little-Sufi/SecLoop">GitHub Repo</a>
+        <a href="https://www.linkedin.com/in/amarsufiyankc">LinkedIn</a>
+      </div>
+    </nav>
+    
+    <section class="hero">
+      <span class="pill">FORMERLY BUG-BOUNTY-PIPELINE · LAB-VALIDATED SECURITY SUITE</span>
+      <h1>SecLoop Security Testing &amp; Verification Pipeline</h1>
+      <p class="lead">Multi-threaded offensive validation pipeline with baseline-verified XSS, SQLi, Path Traversal, Security Headers, OWASP Top 10 A01–A10 checks, Ollama/pattern diagnostics, and CVSS v3.1 HTML/Markdown reporting.</p>
+      <div class="cta">
+        <a class="btn primary" href="https://github.com/Little-Sufi/SecLoop">Open SecLoop on GitHub</a>
+        <a class="btn" href="https://github.com/Little-Sufi/SecLoop/blob/main/00-Complete-SecLoop-Guide.md">30-Class Playbook</a>
+      </div>
+    </section>
+    <div class="card" style="margin-bottom:24px;">
+      <h3>Interactive CVSS v3.1 Base Score Calculator (Live in Browser)</h3>
+      <p style="margin-bottom:12px;">Test CVSS v3.1 severity ratings using the same scoring model integrated into SecLoop's reporting engine.</p>
+      <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(160px,1fr));gap:10px;">
+        <label>Attack Vector<br><select id="av" onchange="calcCVSS()"><option value="0.85">Network (N)</option><option value="0.62">Adjacent (A)</option><option value="0.55">Local (L)</option><option value="0.20">Physical (P)</option></select></label>
+        <label>Complexity<br><select id="ac" onchange="calcCVSS()"><option value="0.77">Low (L)</option><option value="0.44">High (H)</option></select></label>
+        <label>User Interaction<br><select id="ui" onchange="calcCVSS()"><option value="0.85">None (N)</option><option value="0.62">Required (R)</option></select></label>
+        <label>Confidentiality<br><select id="c" onchange="calcCVSS()"><option value="0.56">High (H)</option><option value="0.22">Low (L)</option><option value="0">None (N)</option></select></label>
+        <label>Integrity<br><select id="i" onchange="calcCVSS()"><option value="0.56">High (H)</option><option value="0.22">Low (L)</option><option value="0">None (N)</option></select></label>
+        <label>Availability<br><select id="a" onchange="calcCVSS()"><option value="0">None (N)</option><option value="0.22">Low (L)</option><option value="0.56">High (H)</option></select></label>
+      </div>
+      <div id="cvss-out" style="margin-top:14px;font-weight:700;color:#34d399;font-size:1.1rem;">CVSS v3.1 Base Score: 9.1 (Critical)</div>
+      <script>
+        function calcCVSS(){
+          const av=+avEl.value, ac=+acEl.value, ui=+uiEl.value, c=+cEl.value, i=+iEl.value, a=+aEl.value;
+          const iss = 1 - ((1-c)*(1-i)*(1-a));
+          const imp = 6.42 * iss;
+          const exp = 8.22 * av * ac * 0.85 * ui;
+          const raw = iss <= 0 ? 0 : Math.min(imp + exp, 10);
+          const score = Math.ceil(raw * 10) / 10;
+          const sev = score>=9?"Critical":score>=7?"High":score>=4?"Medium":score>0?"Low":"None";
+          document.getElementById("cvss-out").textContent = `CVSS v3.1 Base Score: ${score.toFixed(1)} (${sev})`;
+        }
+        const avEl=document.getElementById("av"), acEl=document.getElementById("ac"), uiEl=document.getElementById("ui"), cEl=document.getElementById("c"), iEl=document.getElementById("i"), aEl=document.getElementById("a");
+        calcCVSS();
+      </script>
+    </div>
+    <div class="grid">
+      <div class="card"><h3>Custom Differential Scanners</h3><p>XSS, Error/Time SQLi, Path Traversal, and Security Header auditors with benign baseline control checks.</p></div>
+      <div class="card"><h3>OWASP Top 10 &amp; Recon</h3><p>A01–A10 automated checks plus Amass/directory/subdomain takeover workflows restricted to lab targets.</p></div>
+      <div class="card"><h3>Ollama + Auto-Resume</h3><p>Checkpointed `.pipeline_state.json` recovery and Ollama Qwen2.5-Coder + regex failure remediation.</p></div>
+    </div>
+    
+    <footer>
+      <span>Maintained by Amar Sufiyan KC (@Little-Sufi)</span>
+      <span>Hosted via GitHub Pages</span>
+    </footer>
+  </div>
+</body>
+</html>

@@ -1,5 +1,5 @@
 
-# 🐛 Ultimate Bug Bounty Pipeline: Zero False Positives + Auto-Command Editing
+# 🐛 SecLoop: Zero False Positives + Auto-Command Editing
 
 > **STRICTLY FOR AUTHORIZED LAB USE AND BUG BOUNTY PROGRAMS WITH WRITTEN PERMISSION ONLY.**
 
@@ -17,7 +17,7 @@ The most advanced, automated bug bounty pipeline designed for **zero false posit
 
 ## 📖 Complete Guide
 > [!TIP]
-> **Start here →** [00-Complete-Bug-Bounty-Guide.md](00-Complete-Bug-Bounty-Guide.md)
+> **Start here →** [00-Complete-SecLoop-Guide.md](00-Complete-SecLoop-Guide.md)
 > Covers all 30 vulnerability classes, CVSS scoring, report writing, platform workflows (HackerOne, Bugcrowd, Intigriti), and legal/ethics guidelines.
 
 ---

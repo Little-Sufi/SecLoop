@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-# Advanced Custom Bug Bounty Pipeline GUI
+# Advanced SecLoop Security Pipeline GUI
 # STRICTLY FOR AUTHORIZED LAB USE ONLY
 import sys
 import os
@@ -13,7 +13,7 @@ import streamlit as st
 
 
 st.set_page_config(
-    page_title="Custom Bug Bounty Pipeline",
+    page_title="SecLoop Security Pipeline",
     page_icon="🐛",
     layout="wide",
     initial_sidebar_state="expanded",
@@ -150,7 +150,7 @@ tab1, tab2, tab3, tab4 = st.tabs(["📊 Dashboard", "📝 Logs", "🎯 Findings"
 findings = st.session_state.pipeline_state["findings"] or load_findings()
 
 with tab1:
-    st.header("🐛 Custom Bug Bounty Pipeline Dashboard")
+    st.header("🐛 SecLoop Security Pipeline Dashboard")
     col_status, col_findings, col_critical = st.columns(3)
     with col_status:
         st.metric("Status", "RUNNING" if st.session_state.pipeline_state["running"] else "READY")

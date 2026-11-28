@@ -1,6 +1,6 @@
 
 #!/usr/bin/env python3
-# FULLY ROBUST, FAST, AUTO-RESUME Bug Bounty Pipeline
+# FULLY ROBUST, FAST, AUTO-RESUME SecLoop
 # WARNING: STRICTLY FOR AUTHORIZED LAB USE ONLY!
 import argparse
 import subprocess
@@ -192,7 +192,7 @@ def main():
     global STATE
     args = parse_args()
     print("=" * 80)
-    print("ULTIMATE BUG BOUNTY PIPELINE - 100% FAILURE-RESISTANT")
+    print("SECLOOP SECURITY PIPELINE - 100% FAILURE-RESISTANT")
     print("=" * 80)
     print("\nWARNING: FOR AUTHORIZED LAB USE ONLY!\n")
 

@@ -1,18 +1,15 @@
-
-# Bug Bounty Program Rules
+# SecLoop Program Rules
 # WARNING: ALWAYS FOLLOW THE TARGET PROGRAM'S RULES!
 # THIS FILE IS FOR AUTHORIZED LAB USE ONLY!
 
 general:
-  # General rules to follow
   max_requests_per_second: 2
   max_retries: 3
-  timeout: 300  # 5 minutes
+  timeout: 300
   respect_rate_limits: true
-  user_agent: "BugBountyPipeline/1.0 (+https://example.com/contact)"
+  user_agent: "SecLoop/1.0 (Authorized Security Lab)"
 
 targets:
-  # Per-target rules (override general)
   - domain: "lab.example.com"
     max_requests_per_second: 1
     allowed_methods: ["GET", "POST"]
@@ -23,7 +20,6 @@ targets:
     allowed_ports: [80, 443, 8080]
 
 script_overrides:
-  # Per-script overrides
   "custom_xss_scanner.py":
     payload_limit: 50
   "custom_sqli_scanner.py":
@@ -32,7 +28,6 @@ script_overrides:
     timeout: 300
 
 forbidden:
-  # Forbidden actions
   - "Denial of Service"
   - "Data Exfiltration beyond scope"
   - "Modifying production data"

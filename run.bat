@@ -1,7 +1,7 @@
 @echo off
 setlocal enabledelayedexpansion
 echo ========================================
-echo   Bug Bounty Pipeline - Windows
+echo   SecLoop - Windows
 echo ========================================
 echo.
 echo WARNING: FOR AUTHORIZED LAB USE ONLY!

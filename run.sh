@@ -1,6 +1,6 @@
 #!/bin/bash
 echo "========================================"
-echo "  Bug Bounty Pipeline - Linux/macOS"
+echo "  SecLoop - Linux/macOS"
 echo "========================================"
 echo ""
 echo "WARNING: FOR AUTHORIZED LAB USE ONLY!"

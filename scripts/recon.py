@@ -81,12 +81,12 @@ def get_headers():
     try:
         from utils.settings import settings
         headers_config = settings.get("headers", {})
-        user_agent = headers_config.get("user_agent", "BugBountyPipeline/1.0 (Authorized Security Lab)")
+        user_agent = headers_config.get("user_agent", "SecLoop/1.0 (Authorized Security Lab)")
         custom_headers = dict(headers_config.get("custom_headers", {}))
         custom_headers["User-Agent"] = user_agent
         return custom_headers
     except Exception:
-        return {"User-Agent": "BugBountyPipeline/1.0"}
+        return {"User-Agent": "SecLoop/1.0"}
 
 def get_proxy_settings():
     try:
