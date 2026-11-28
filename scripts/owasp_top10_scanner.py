@@ -16,6 +16,7 @@ from datetime import datetime
 import yaml
 
 # Add utils to path
+sys.path.insert(0, os.path.abspath(os.path.join(os.path.dirname(__file__), "..")))
 sys.path.insert(0, os.path.abspath(os.path.join(os.path.dirname(__file__), "../utils")))
 from lab_validation import require_lab_target
 

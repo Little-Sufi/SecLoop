@@ -7,7 +7,8 @@ from typing import List, Dict, Any
 from urllib.parse import urlparse, urlencode, parse_qs, urlunparse
 import requests
 
-sys.path.insert(0, str(Path(__file__).parent.parent / "utils"))
+sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
+sys.path.insert(0, str(Path(__file__).resolve().parent.parent / "utils"))
 from lab_validation import require_lab_target, pipeline_stop_requested
 from utils.constants import BASE_DIR
 

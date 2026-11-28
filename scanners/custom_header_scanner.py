@@ -6,7 +6,8 @@ import requests
 from typing import List, Dict, Any
 import sys
 from pathlib import Path
-sys.path.insert(0, str(Path(__file__).parent.parent / "utils"))
+sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
+sys.path.insert(0, str(Path(__file__).resolve().parent.parent / "utils"))
 from lab_validation import require_lab_target, pipeline_stop_requested
 
 

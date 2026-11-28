@@ -5,6 +5,9 @@ import ipaddress
 import re
 from urllib.parse import urlparse
 
+import sys
+from pathlib import Path
+sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
 from utils.settings import settings # Import the singleton settings object
 
 
