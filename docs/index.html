@@ -3,93 +3,311 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>SecLoop — Autonomous Security Testing & CVSS v3.1 Calculator</title>
+  <title>SecLoop — OWASP Top 10:2025 Security Auditing &amp; CVSS v3.1 Workbench</title>
   <link rel="icon" href="assets/secloop-logo.svg" type="image/svg+xml" />
   <style>
-:root { --bg:#060911; --card:#0d1424; --border:#1e293b; --text:#e2e8f0; --muted:#94a3b8; --accent:#22d3ee; --accent2:#10b981; }
-* { box-sizing:border-box; margin:0; padding:0; }
-body { font-family:Inter,system-ui,-apple-system,sans-serif; background:var(--bg); color:var(--text); line-height:1.6; }
-.wrap { max-width:1100px; margin:0 auto; padding:28px 20px 64px; }
-nav { display:flex; justify-content:space-between; align-items:center; padding:14px 0 28px; border-bottom:1px solid var(--border); flex-wrap:wrap; gap:12px; }
-.brand { display:flex; align-items:center; gap:12px; font-weight:800; font-size:1.15rem; color:#f8fafc; text-decoration:none; }
-.brand img { width:36px; height:36px; border-radius:8px; }
-.links { display:flex; gap:14px; flex-wrap:wrap; }
-.links a { color:var(--muted); text-decoration:none; font-size:.92rem; font-weight:500; }
-.links a:hover { color:var(--accent); }
-.hero { padding:42px 0 32px; }
-.pill { display:inline-block; padding:4px 12px; border-radius:999px; font-size:.78rem; font-weight:700; letter-spacing:.04em; background:#083344; color:#67e8f9; border:1px solid #0e7490; margin-bottom:14px; }
-h1 { font-size:clamp(2rem,4vw,2.9rem); line-height:1.15; margin-bottom:14px; color:#f8fafc; }
-.lead { color:var(--muted); max-width:760px; font-size:1.05rem; margin-bottom:24px; }
-.cta { display:flex; gap:12px; flex-wrap:wrap; }
-.btn { display:inline-flex; align-items:center; gap:8px; padding:10px 18px; border-radius:10px; font-weight:600; text-decoration:none; font-size:.94rem; border:1px solid var(--border); color:var(--text); background:var(--card); cursor:pointer; }
-.btn.primary { background:linear-gradient(135deg,#06b6d4,#10b981); color:#041019; border:none; }
-.grid { display:grid; grid-template-columns:repeat(auto-fit,minmax(260px,1fr)); gap:16px; margin:28px 0; }
-.card { background:var(--card); border:1px solid var(--border); border-radius:14px; padding:20px; }
-.card h3 { font-size:1.05rem; margin-bottom:8px; color:#f8fafc; }
-.card p, .card li { color:var(--muted); font-size:.92rem; }
-code, pre { font-family:ui-monospace,SFMono-Regular,Menlo,monospace; background:#03060c; border:1px solid var(--border); border-radius:8px; }
-pre { padding:14px; overflow-x:auto; font-size:.86rem; color:#cbd5e1; margin-top:12px; }
-input, select { background:#03060c; color:#f8fafc; border:1px solid var(--border); border-radius:8px; padding:9px 12px; font-size:.92rem; }
-footer { margin-top:48px; padding-top:20px; border-top:1px solid var(--border); color:var(--muted); font-size:.85rem; display:flex; justify-content:space-between; flex-wrap:wrap; gap:10px; }
-</style>
+    :root { --bg:#060911; --card:#0d1424; --card2:#090f1d; --border:#1e293b; --text:#e2e8f0; --muted:#94a3b8; --accent:#22d3ee; --accent2:#10b981; --crit:#ef4444; --high:#f97316; --med:#eab308; --low:#38bdf8; }
+    * { box-sizing:border-box; margin:0; padding:0; }
+    body { font-family:Inter,system-ui,-apple-system,sans-serif; background:var(--bg); color:var(--text); line-height:1.55; }
+    .wrap { max-width:1160px; margin:0 auto; padding:24px 20px 64px; }
+    nav { display:flex; justify-content:space-between; align-items:center; padding:10px 0 22px; border-bottom:1px solid var(--border); flex-wrap:wrap; gap:12px; }
+    .brand { display:flex; align-items:center; gap:12px; font-weight:800; font-size:1.15rem; color:#f8fafc; text-decoration:none; }
+    .brand img { width:34px; height:34px; border-radius:8px; }
+    .links { display:flex; gap:14px; flex-wrap:wrap; }
+    .links a { color:var(--muted); text-decoration:none; font-size:.9rem; font-weight:500; }
+    .links a:hover { color:var(--accent); }
+    .hero { padding:28px 0 20px; }
+    .pill { display:inline-block; padding:4px 12px; border-radius:999px; font-size:.76rem; font-weight:700; letter-spacing:.04em; background:#083344; color:#67e8f9; border:1px solid #0e7490; margin-bottom:12px; }
+    h1 { font-size:clamp(1.75rem,3.6vw,2.6rem); line-height:1.15; margin-bottom:10px; color:#f8fafc; }
+    .lead { color:var(--muted); max-width:820px; font-size:.98rem; margin-bottom:18px; }
+    .tabs { display:flex; gap:8px; flex-wrap:wrap; margin-bottom:18px; border-bottom:1px solid var(--border); padding-bottom:12px; }
+    .tab-btn { padding:8px 14px; border-radius:9px; border:1px solid var(--border); background:var(--card); color:var(--muted); font-weight:600; font-size:.88rem; cursor:pointer; }
+    .tab-btn.active { background:linear-gradient(135deg,#06b6d4,#10b981); color:#041019; border-color:transparent; }
+    .panel { display:none; }
+    .panel.active { display:block; }
+    .card { background:var(--card); border:1px solid var(--border); border-radius:14px; padding:18px; margin-bottom:16px; }
+    .card h3 { font-size:1.05rem; margin-bottom:8px; color:#f8fafc; }
+    .muted { color:var(--muted); font-size:.88rem; }
+    .row { display:flex; gap:10px; flex-wrap:wrap; align-items:center; }
+    .grid { display:grid; grid-template-columns:repeat(auto-fit,minmax(220px,1fr)); gap:12px; }
+    .btn { display:inline-flex; align-items:center; gap:7px; padding:9px 15px; border-radius:9px; font-weight:600; text-decoration:none; font-size:.88rem; border:1px solid var(--border); color:var(--text); background:var(--card2); cursor:pointer; }
+    .btn.primary { background:linear-gradient(135deg,#06b6d4,#10b981); color:#041019; border:none; }
+    input, select, textarea { width:100%; background:#03060c; color:#f8fafc; border:1px solid var(--border); border-radius:8px; padding:9px 12px; font-size:.88rem; font-family:inherit; }
+    textarea { font-family:ui-monospace,SFMono-Regular,Menlo,monospace; font-size:.82rem; min-height:140px; }
+    code, pre { font-family:ui-monospace,SFMono-Regular,Menlo,monospace; background:#03060c; border:1px solid var(--border); border-radius:8px; }
+    code { padding:2px 6px; font-size:.82rem; }
+    pre { padding:12px; overflow-x:auto; font-size:.82rem; color:#cbd5e1; white-space:pre-wrap; }
+    table { width:100%; border-collapse:collapse; margin-top:10px; font-size:.86rem; }
+    th, td { border-bottom:1px solid var(--border); padding:9px 8px; text-align:left; vertical-align:top; }
+    th { color:var(--muted); font-weight:600; font-size:.8rem; text-transform:uppercase; }
+    .sev { display:inline-block; padding:2px 8px; border-radius:999px; font-size:.74rem; font-weight:700; }
+    .sev-Critical { background:#450a0a; color:#fca5a5; border:1px solid #7f1d1d; }
+    .sev-High { background:#431407; color:#fdba74; border:1px solid #9a3412; }
+    .sev-Medium { background:#422006; color:#fde047; border:1px solid #854d0e; }
+    .sev-Low { background:#082f49; color:#7dd3fc; border:1px solid #075985; }
+    .sev-Pass { background:#052e16; color:#86efac; border:1px solid #166534; }
+    footer { margin-top:36px; padding-top:18px; border-top:1px solid var(--border); color:var(--muted); font-size:.84rem; display:flex; justify-content:space-between; flex-wrap:wrap; gap:10px; }
+  </style>
 </head>
 <body>
   <div class="wrap">
     <nav>
-      <a class="brand" href="https://little-sufi.github.io/"><img src="assets/secloop-logo.svg" alt="SecLoop — Autonomous Security Testing & CVSS v3.1 Calculator" /><span>SecLoop</span></a>
+      <a class="brand" href="https://little-sufi.pages.dev/"><img src="assets/secloop-logo.svg" alt="SecLoop Logo" /><span>SecLoop</span></a>
       <div class="links">
-        <a href="https://little-sufi.github.io/">Portfolio Hub</a>
+        <a href="https://little-sufi.pages.dev/">little-sufi.pages.dev</a>
+        <a href="https://little-sufi.github.io/">Portfolio Mirror</a>
         <a href="https://github.com/Little-Sufi/SecLoop">GitHub Repo</a>
         <a href="https://www.linkedin.com/in/amarsufiyankc">LinkedIn</a>
       </div>
     </nav>
-    
+
     <section class="hero">
-      <span class="pill">FORMERLY BUG-BOUNTY-PIPELINE · LAB-VALIDATED SECURITY SUITE</span>
+      <span class="pill">OWASP TOP 10:2025 · CVSS v3.1 SPEC · LIVE SECURITY WORKBENCH</span>
       <h1>SecLoop Security Testing &amp; Verification Pipeline</h1>
-      <p class="lead">Multi-threaded offensive validation pipeline with baseline-verified XSS, SQLi, Path Traversal, Security Headers, OWASP Top 10 A01–A10 checks, Ollama/pattern diagnostics, and CVSS v3.1 HTML/Markdown reporting.</p>
-      <div class="cta">
-        <a class="btn primary" href="https://github.com/Little-Sufi/SecLoop">Open SecLoop on GitHub</a>
-        <a class="btn" href="https://github.com/Little-Sufi/SecLoop/blob/main/00-Complete-SecLoop-Guide.md">30-Class Playbook</a>
+      <p class="lead">Audit HTTP security headers, cookies, CORS, and response exposures directly from raw headers or live targets (browser fetch or OMNIFORGE Local Bridge), compute official FIRST.org CVSS v3.1 vectors, and export Markdown/HTML security reports.</p>
+    </section>
+
+    <div class="tabs">
+      <button class="tab-btn active" data-tab="auditor">1. HTTP &amp; OWASP Posture Auditor</button>
+      <button class="tab-btn" data-tab="cvss">2. Official CVSS v3.1 Calculator</button>
+      <button class="tab-btn" data-tab="cli">3. CLI Pipeline &amp; 30-Class Checks</button>
+    </div>
+
+    <!-- TAB 1: AUDITOR -->
+    <section id="tab-auditor" class="panel active">
+      <div class="card">
+        <h3>Live Header / Response Posture Auditor</h3>
+        <p class="muted" style="margin-bottom:12px;">Fetch a live URL (direct CORS or via OMNIFORGE Local Bridge at <code>ws://127.0.0.1:8765</code>) or paste raw HTTP response headers &amp; HTML body to run deterministic OWASP A01–A10 checks.</p>
+        <div class="row" style="margin-bottom:10px;">
+          <input id="targetUrl" placeholder="https://example.com" value="https://little-sufi.pages.dev/" style="flex:1;min-width:240px;" />
+          <button class="btn primary" id="fetchAuditBtn">Fetch &amp; Audit URL</button>
+          <button class="btn" id="loadSampleRespBtn">Load Vulnerable Sample</button>
+          <button class="btn" id="exportMdBtn">Export Report (.md)</button>
+        </div>
+        <textarea id="rawHeadersInput" placeholder="Paste raw HTTP headers + optional body here (e.g. HTTP/2 200 ... )"></textarea>
+        <div class="row" style="margin-top:10px;">
+          <button class="btn primary" id="runAuditBtn">Run Deterministic Audit</button>
+          <span id="auditStatus" class="muted">Ready.</span>
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="row" style="justify-content:space-between;">
+          <h3>Audit Findings</h3>
+          <span id="auditScoreSummary" class="muted">No audit run yet.</span>
+        </div>
+        <table>
+          <thead><tr><th>Severity</th><th>OWASP 2025</th><th>Check</th><th>Finding &amp; Evidence</th><th>Remediation</th></tr></thead>
+          <tbody id="auditTableBody"></tbody>
+        </table>
       </div>
     </section>
-    <div class="card" style="margin-bottom:24px;">
-      <h3>Interactive CVSS v3.1 Base Score Calculator (Live in Browser)</h3>
-      <p style="margin-bottom:12px;">Test CVSS v3.1 severity ratings using the same scoring model integrated into SecLoop's reporting engine.</p>
-      <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(160px,1fr));gap:10px;">
-        <label>Attack Vector<br><select id="av" onchange="calcCVSS()"><option value="0.85">Network (N)</option><option value="0.62">Adjacent (A)</option><option value="0.55">Local (L)</option><option value="0.20">Physical (P)</option></select></label>
-        <label>Complexity<br><select id="ac" onchange="calcCVSS()"><option value="0.77">Low (L)</option><option value="0.44">High (H)</option></select></label>
-        <label>User Interaction<br><select id="ui" onchange="calcCVSS()"><option value="0.85">None (N)</option><option value="0.62">Required (R)</option></select></label>
-        <label>Confidentiality<br><select id="c" onchange="calcCVSS()"><option value="0.56">High (H)</option><option value="0.22">Low (L)</option><option value="0">None (N)</option></select></label>
-        <label>Integrity<br><select id="i" onchange="calcCVSS()"><option value="0.56">High (H)</option><option value="0.22">Low (L)</option><option value="0">None (N)</option></select></label>
-        <label>Availability<br><select id="a" onchange="calcCVSS()"><option value="0">None (N)</option><option value="0.22">Low (L)</option><option value="0.56">High (H)</option></select></label>
+
+    <!-- TAB 2: CVSS v3.1 -->
+    <section id="tab-cvss" class="panel">
+      <div class="card">
+        <h3>Official FIRST.org CVSS v3.1 Base Score Calculator</h3>
+        <p class="muted" style="margin-bottom:14px;">Full 8-metric CVSS v3.1 implementation including Scope (Unchanged / Changed) and Privilege Required adjustments.</p>
+        <div class="grid">
+          <label>Attack Vector (AV)<select id="cvssAV"><option value="N|0.85">Network (N)</option><option value="A|0.62">Adjacent (A)</option><option value="L|0.55">Local (L)</option><option value="P|0.20">Physical (P)</option></select></label>
+          <label>Attack Complexity (AC)<select id="cvssAC"><option value="L|0.77">Low (L)</option><option value="H|0.44">High (H)</option></select></label>
+          <label>Privileges Required (PR)<select id="cvssPR"><option value="N">None (N)</option><option value="L">Low (L)</option><option value="H">High (H)</option></select></label>
+          <label>User Interaction (UI)<select id="cvssUI"><option value="N|0.85">None (N)</option><option value="R|0.62">Required (R)</option></select></label>
+          <label>Scope (S)<select id="cvssS"><option value="U">Unchanged (U)</option><option value="C">Changed (C)</option></select></label>
+          <label>Confidentiality (C)<select id="cvssC"><option value="H|0.56">High (H)</option><option value="L|0.22">Low (L)</option><option value="N|0">None (N)</option></select></label>
+          <label>Integrity (I)<select id="cvssI"><option value="H|0.56">High (H)</option><option value="L|0.22">Low (L)</option><option value="N|0">None (N)</option></select></label>
+          <label>Availability (A)<select id="cvssA"><option value="N|0">None (N)</option><option value="L|0.22">Low (L)</option><option value="H|0.56">High (H)</option></select></label>
+        </div>
+        <div style="margin-top:16px;padding:14px;background:#03060c;border:1px solid var(--border);border-radius:10px;">
+          <div id="cvssScoreOut" style="font-size:1.25rem;font-weight:800;color:#34d399;">CVSS v3.1 Base Score: 9.1 (Critical)</div>
+          <div id="cvssVecOut" class="muted" style="font-family:monospace;margin-top:4px;">CVSS:3.1/AV:N/AC:L/PR:N/UI:N/S:U/C:H/I:H/A:N</div>
+        </div>
       </div>
-      <div id="cvss-out" style="margin-top:14px;font-weight:700;color:#34d399;font-size:1.1rem;">CVSS v3.1 Base Score: 9.1 (Critical)</div>
-      <script>
-        function calcCVSS(){
-          const av=+avEl.value, ac=+acEl.value, ui=+uiEl.value, c=+cEl.value, i=+iEl.value, a=+aEl.value;
-          const iss = 1 - ((1-c)*(1-i)*(1-a));
-          const imp = 6.42 * iss;
-          const exp = 8.22 * av * ac * 0.85 * ui;
-          const raw = iss <= 0 ? 0 : Math.min(imp + exp, 10);
-          const score = Math.ceil(raw * 10) / 10;
-          const sev = score>=9?"Critical":score>=7?"High":score>=4?"Medium":score>0?"Low":"None";
-          document.getElementById("cvss-out").textContent = `CVSS v3.1 Base Score: ${score.toFixed(1)} (${sev})`;
-        }
-        const avEl=document.getElementById("av"), acEl=document.getElementById("ac"), uiEl=document.getElementById("ui"), cEl=document.getElementById("c"), iEl=document.getElementById("i"), aEl=document.getElementById("a");
-        calcCVSS();
-      </script>
-    </div>
-    <div class="grid">
-      <div class="card"><h3>Custom Differential Scanners</h3><p>XSS, Error/Time SQLi, Path Traversal, and Security Header auditors with benign baseline control checks.</p></div>
-      <div class="card"><h3>OWASP Top 10 &amp; Recon</h3><p>A01–A10 automated checks plus Amass/directory/subdomain takeover workflows restricted to lab targets.</p></div>
-      <div class="card"><h3>Ollama + Auto-Resume</h3><p>Checkpointed `.pipeline_state.json` recovery and Ollama Qwen2.5-Coder + regex failure remediation.</p></div>
-    </div>
-    
+    </section>
+
+    <!-- TAB 3: CLI -->
+    <section id="tab-cli" class="panel">
+      <div class="card">
+        <h3>SecLoop Python Pipeline Command Builder</h3>
+        <p class="muted" style="margin-bottom:10px;">Run the full multi-threaded Python pipeline locally against authorized lab targets with automatic <code>.pipeline_state.json</code> resume and AI triage:</p>
+        <div class="grid" style="margin-bottom:12px;">
+          <label>Authorized Target URL<input id="cliTarget" value="http://127.0.0.1:5000" /></label>
+          <label>Scan Profile<select id="cliProfile"><option value="full">Full OWASP Top 10:2025 + Recon</option><option value="fast">Fast Differential XSS/SQLi/Headers</option><option value="api">OpenAPI / GraphQL / CORS</option></select></label>
+        </div>
+        <pre id="cliOut"></pre>
+        <div class="row" style="margin-top:12px;">
+          <a class="btn primary" href="https://github.com/Little-Sufi/SecLoop">Open SecLoop Repository</a>
+          <a class="btn" href="https://github.com/Little-Sufi/SecLoop/blob/main/00-Complete-SecLoop-Guide.md">Read 30-Class Playbook</a>
+        </div>
+      </div>
+    </section>
+
     <footer>
       <span>Maintained by Amar Sufiyan KC (@Little-Sufi)</span>
-      <span>Hosted via GitHub Pages</span>
+      <span><a href="https://little-sufi.pages.dev/" style="color:var(--accent);text-decoration:none;">little-sufi.pages.dev</a> · Hosted via GitHub Pages</span>
     </footer>
   </div>
+
+  <script>
+    // Tabs
+    document.querySelectorAll(".tab-btn").forEach(btn => {
+      btn.addEventListener("click", () => {
+        document.querySelectorAll(".tab-btn").forEach(b => b.classList.toggle("active", b === btn));
+        document.querySelectorAll(".panel").forEach(p => p.classList.toggle("active", p.id === "tab-" + btn.dataset.tab));
+      });
+    });
+
+    // Official FIRST.org CVSS v3.1 Roundup & Calculation
+    function roundup(x) {
+      const intInput = Math.round(x * 100000);
+      if (intInput % 10000 === 0) return intInput / 100000;
+      return (Math.floor(intInput / 10000) + 1) / 10;
+    }
+    function calcCVSS31() {
+      const [avK, avV] = document.getElementById("cvssAV").value.split("|");
+      const [acK, acV] = document.getElementById("cvssAC").value.split("|");
+      const prK = document.getElementById("cvssPR").value;
+      const [uiK, uiV] = document.getElementById("cvssUI").value.split("|");
+      const sK = document.getElementById("cvssS").value;
+      const [cK, cV] = document.getElementById("cvssC").value.split("|");
+      const [iK, iV] = document.getElementById("cvssI").value.split("|");
+      const [aK, aV] = document.getElementById("cvssA").value.split("|");
+
+      const prMap = sK === "C" ? { N: 0.85, L: 0.68, H: 0.50 } : { N: 0.85, L: 0.62, H: 0.27 };
+      const iss = 1 - ((1 - +cV) * (1 - +iV) * (1 - +aV));
+      let impact = sK === "U"
+        ? 6.42 * iss
+        : 7.52 * (iss - 0.029) - 3.25 * Math.pow(iss - 0.02, 15);
+      const exploitability = 8.22 * (+avV) * (+acV) * prMap[prK] * (+uiV);
+      let base = 0;
+      if (impact > 0) {
+        base = sK === "U"
+          ? roundup(Math.min(impact + exploitability, 10))
+          : roundup(Math.min(1.08 * (impact + exploitability), 10));
+      }
+      const sev = base >= 9 ? "Critical" : base >= 7 ? "High" : base >= 4 ? "Medium" : base > 0 ? "Low" : "None";
+      const col = base >= 9 ? "#fca5a5" : base >= 7 ? "#fdba74" : base >= 4 ? "#fde047" : "#34d399";
+      const out = document.getElementById("cvssScoreOut");
+      out.textContent = `CVSS v3.1 Base Score: ${base.toFixed(1)} (${sev})`;
+      out.style.color = col;
+      document.getElementById("cvssVecOut").textContent = `CVSS:3.1/AV:${avK}/AC:${acK}/PR:${prK}/UI:${uiK}/S:${sK}/C:${cK}/I:${iK}/A:${aK}`;
+    }
+    ["cvssAV","cvssAC","cvssPR","cvssUI","cvssS","cvssC","cvssI","cvssA"].forEach(id => {
+      document.getElementById(id).addEventListener("change", calcCVSS31);
+    });
+    calcCVSS31();
+
+    // Auditor
+    const SAMPLE_VULN = `HTTP/1.1 200 OK
+Server: Apache/2.4.49 (Ubuntu)
+X-Powered-By: PHP/7.4.3
+Access-Control-Allow-Origin: *
+Access-Control-Allow-Credentials: true
+Set-Cookie: sessionid=abc123; Path=/
+
+<!-- Debug note: AWS_KEY=AKIAIOSFODNN7EXAMPLE -->
+<form action="/login" method="POST"><input name="user"><input name="pass" type="password"></form>`;
+
+    let lastFindings = [];
+    function runAudit() {
+      const raw = document.getElementById("rawHeadersInput").value.trim();
+      if (!raw) return;
+      const lines = raw.split(/\r?\n/);
+      const hdrs = {};
+      for (const ln of lines) {
+        const idx = ln.indexOf(":");
+        if (idx > 0 && idx < 40 && !ln.startsWith("<")) {
+          const k = ln.slice(0, idx).trim().toLowerCase();
+          hdrs[k] = (hdrs[k] ? hdrs[k] + "\n" : "") + ln.slice(idx + 1).trim();
+        }
+      }
+      const findings = [];
+      const add = (sev, owasp, check, evidence, rem) => findings.push({ sev, owasp, check, evidence, rem });
+
+      if (!hdrs["content-security-policy"]) {
+        add("Medium", "A05:2025 Security Misconfiguration", "Missing Content-Security-Policy", "No CSP header detected.", "Add a strict CSP header: default-src 'self'; script-src 'self'.");
+      } else {
+        add("Pass", "A05:2025 Security Misconfiguration", "Content-Security-Policy Present", hdrs["content-security-policy"].slice(0, 120), "Verify no unsafe-eval / wildcard script-src.");
+      }
+      if (!hdrs["strict-transport-security"]) {
+        add("Medium", "A02:2025 Cryptographic Failures", "Missing HSTS Header", "Strict-Transport-Security absent.", "Set Strict-Transport-Security: max-age=31536000; includeSubDomains.");
+      }
+      if (!hdrs["x-frame-options"] && !(hdrs["content-security-policy"] || "").includes("frame-ancestors")) {
+        add("Low", "A05:2025 Security Misconfiguration", "Clickjacking Protection Missing", "Neither X-Frame-Options nor CSP frame-ancestors set.", "Set X-Frame-Options: DENY or CSP frame-ancestors 'none'.");
+      }
+      if (!hdrs["x-content-type-options"]) {
+        add("Low", "A05:2025 Security Misconfiguration", "Missing X-Content-Type-Options", "nosniff not enforced.", "Set X-Content-Type-Options: nosniff.");
+      }
+      if (hdrs["access-control-allow-origin"] === "*" && /true/i.test(hdrs["access-control-allow-credentials"] || "")) {
+        add("High", "A01:2025 Broken Access Control", "Wildcard CORS + Credentials", "ACAO: * paired with ACAC: true.", "Restrict Access-Control-Allow-Origin to explicit trusted origins.");
+      }
+      if (hdrs["x-powered-by"] || (hdrs["server"] && /\d+\.\d+/.test(hdrs["server"]))) {
+        add("Low", "A05:2025 Security Misconfiguration", "Technology Banner Disclosure", `Server/X-Powered-By exposes version (${hdrs["server"] || ""} ${hdrs["x-powered-by"] || ""}).`, "Disable ServerTokens / X-Powered-By headers.");
+      }
+      if (hdrs["set-cookie"] && (!/httponly/i.test(hdrs["set-cookie"]) || !/secure/i.test(hdrs["set-cookie"]))) {
+        add("Medium", "A07:2025 Authentication Failures", "Insecure Cookie Flags", hdrs["set-cookie"], "Append HttpOnly; Secure; SameSite=Lax to session cookies.");
+      }
+      if (/AKIA[0-9A-Z]{16}|AIza[0-9A-Za-z_-]{35}|-----BEGIN (?:RSA|EC) PRIVATE KEY-----/.test(raw)) {
+        add("Critical", "A02:2025 Cryptographic Failures", "Exposed Secret / Key Pattern", "Potential cloud key or private key material found in response body.", "Revoke exposed credentials immediately and move secrets server-side.");
+      }
+
+      lastFindings = findings;
+      const fails = findings.filter(f => f.sev !== "Pass").length;
+      document.getElementById("auditScoreSummary").textContent = `${findings.length} checks run · ${fails} issue(s) found`;
+      document.getElementById("auditTableBody").innerHTML = findings.map(f =>
+        `<tr><td><span class="sev sev-${f.sev}">${f.sev}</span></td><td><code>${f.owasp}</code></td><td><strong>${f.check}</strong></td><td>${f.evidence.replace(/</g,"&lt;")}</td><td>${f.rem}</td></tr>`
+      ).join("");
+      document.getElementById("auditStatus").textContent = `Audit complete (${fails} finding(s)).`;
+    }
+
+    document.getElementById("loadSampleRespBtn").addEventListener("click", () => {
+      document.getElementById("rawHeadersInput").value = SAMPLE_VULN;
+      runAudit();
+    });
+    document.getElementById("runAuditBtn").addEventListener("click", runAudit);
+
+    document.getElementById("fetchAuditBtn").addEventListener("click", async () => {
+      const url = document.getElementById("targetUrl").value.trim();
+      const st = document.getElementById("auditStatus");
+      if (!/^https?:\/\//i.test(url)) { st.textContent = "Enter a valid http:// or https:// URL."; return; }
+      st.textContent = `Fetching ${url}...`;
+      try {
+        const res = await fetch(url);
+        let hdrText = `HTTP ${res.status} ${res.statusText}\n`;
+        res.headers.forEach((v, k) => { hdrText += `${k}: ${v}\n`; });
+        const body = (await res.text()).slice(0, 6000);
+        document.getElementById("rawHeadersInput").value = hdrText + "\n" + body;
+        runAudit();
+      } catch (err) {
+        st.textContent = `Browser CORS blocked direct fetch (${err.message}). Paste headers from curl -i ${url} or use SecLoop CLI.`;
+      }
+    });
+
+    document.getElementById("exportMdBtn").addEventListener("click", () => {
+      if (!lastFindings.length) runAudit();
+      const md = `# SecLoop Security Audit Report\nTarget: ${document.getElementById("targetUrl").value}\n\n` +
+        lastFindings.map(f => `- **[${f.sev}] ${f.check}** (${f.owasp})\n  - Evidence: ${f.evidence}\n  - Remediation: ${f.rem}`).join("\n");
+      const b = new Blob([md], { type: "text/markdown" });
+      const u = URL.createObjectURL(b);
+      const a = document.createElement("a");
+      a.href = u; a.download = "secloop_audit_report.md"; a.click();
+      URL.revokeObjectURL(u);
+    });
+
+    // CLI Builder
+    function updateCli() {
+      const t = document.getElementById("cliTarget").value.trim() || "http://127.0.0.1:5000";
+      const p = document.getElementById("cliProfile").value;
+      const flags = p === "full" ? "--owasp-all --recon --cvss --report html" : p === "fast" ? "--xss --sqli --headers --threads 8" : "--cors --openapi --graphql";
+      document.getElementById("cliOut").textContent = `git clone https://github.com/Little-Sufi/SecLoop.git\ncd SecLoop && pip install -r requirements.txt\npython3 main.py --target "${t}" ${flags}`;
+    }
+    document.getElementById("cliTarget").addEventListener("input", updateCli);
+    document.getElementById("cliProfile").addEventListener("change", updateCli);
+    updateCli();
+
+    // Initialize with sample
+    document.getElementById("rawHeadersInput").value = SAMPLE_VULN;
+    runAudit();
+  </script>
 </body>
 </html>
