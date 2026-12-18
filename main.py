@@ -57,6 +57,7 @@ def run_cli_scan(target: str, output_dir: Path = BASE_DIR / "output", crawl: boo
 def main():
     parser = argparse.ArgumentParser(description="SecLoop CLI Dashboard & OWASP Top 10:2025 Security Pipeline")
     parser.add_argument("--scan", help="Run full crawler + scanners + OWASP 2025 directly against authorized target URL")
+    parser.add_argument("--posture", help="Run non-intrusive read-only HTTP security posture audit on any URL")
     parser.add_argument("--lab-test", action="store_true", help="Run automated self-test against built-in vulnerable lab and exit")
     parser.add_argument("--ai-status", action="store_true", help="Auto-detect active local and cloud LLM providers")
     args = parser.parse_args()
@@ -65,6 +66,12 @@ def main():
         from utils.ai_provider import AIProviderManager
         providers = [p.to_dict() for p in AIProviderManager().discover_all()]
         print(json.dumps({"discovered_providers": providers}, indent=2))
+        return
+
+    if args.posture:
+        from scanners.posture_auditor import audit_http_posture
+        res = audit_http_posture(args.posture)
+        print(json.dumps(res, indent=2))
         return
 
     if args.scan:

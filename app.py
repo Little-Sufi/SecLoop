@@ -165,7 +165,7 @@ with st.sidebar:
             stop_pipeline()
             st.rerun()
 
-tab1, tab2, tab3, tab4 = st.tabs(["📊 Dashboard", "📝 Logs", "🎯 Findings", "📄 Reports"])
+tab1, tab2, tab3, tab4, tab5 = st.tabs(["📊 Dashboard", "📝 Logs", "🎯 Findings", "📄 Reports", "🤖 AI Assistant"])
 findings = st.session_state.pipeline_state["findings"] or load_findings()
 
 with tab1:
@@ -237,6 +237,31 @@ with tab4:
         render_report_downloads(findings)
     else:
         st.info("No findings to report.")
+
+with tab5:
+    st.header("🤖 AI Security & CLI Command Assistant")
+    st.caption("Uses auto-detected local Ollama/LM Studio or configured API keys (GEMINI_API_KEY / GROQ_API_KEY / OPENROUTER_API_KEY / OPENAI_API_KEY).")
+    ai_question = st.text_area(
+        "Ask about scan findings, HTTP posture fixes, CVSS impact, or SecLoop CLI flags",
+        value="Prioritize our verified findings, suggest exact header/code remediation, and provide the matching SecLoop CLI verification command.",
+        height=100,
+    )
+    if st.button("Analyze with SecLoop AI", key="secloop_ai_btn"):
+        mgr = AIProviderManager(timeout=1.5)
+        context_items = findings[:10] if findings else []
+        prompt = (
+            "You are SecLoop AI, a defensive application security assistant. "
+            "Analyze ONLY the verified findings below without inventing URLs or CVEs.\n\n"
+            f"Question: {ai_question}\n\nVerified Findings JSON:\n{context_items}"
+        )
+        res = mgr.generate(prompt)
+        if res and res.get("text"):
+            st.success(f"Responded via {res['provider']} ({res['model']})")
+            st.markdown(res["text"])
+        else:
+            st.info(
+                "No live local/cloud AI provider detected. Start Ollama (`ollama serve`) or export `GEMINI_API_KEY` / `GROQ_API_KEY` / `OPENROUTER_API_KEY`, or use `python3 main.py --posture <url>`."
+            )
 
 if st.session_state.pipeline_state["running"] or st.session_state.pipeline_state["lab_running"]:
     time.sleep(1)

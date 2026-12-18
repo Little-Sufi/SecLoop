@@ -168,3 +168,37 @@ def test_crawler_secret_scanner_cli_and_owasp2025_accuracy(tmp_path):
     finally:
         server.shutdown()
         server.server_close()
+
+
+def test_passive_posture_auditor_local_server():
+    from scanners.posture_auditor import audit_http_posture
+
+    class HardenedHandler(BaseHTTPRequestHandler):
+        def do_GET(self):
+            self.send_response(200)
+            self.send_header("Content-Type", "text/html")
+            self.send_header("Content-Security-Policy", "default-src 'self'; frame-ancestors 'none'")
+            self.send_header("X-Content-Type-Options", "nosniff")
+            self.send_header("Referrer-Policy", "strict-origin-when-cross-origin")
+            self.end_headers()
+            self.wfile.write(b"<html><body>hardened</body></html>")
+
+        def log_message(self, format, *args):
+            return
+
+    port = _free_port()
+    srv = HTTPServer(("127.0.0.1", port), HardenedHandler)
+    t = threading.Thread(target=srv.serve_forever, daemon=True)
+    t.start()
+    try:
+        res = audit_http_posture(f"http://127.0.0.1:{port}/")
+        assert res["status_code"] == 200
+        vuln_types = {f["vuln_type"] for f in res["findings"]}
+        # HTTP transport is noted, but CSP/Clickjacking/nosniff/Referrer-Policy pass cleanly
+        assert "Missing Content-Security-Policy (CSP)" not in vuln_types
+        assert "Missing Clickjacking Defense" not in vuln_types
+        assert "Missing X-Content-Type-Options: nosniff" not in vuln_types
+        assert "Missing Referrer-Policy" not in vuln_types
+    finally:
+        srv.shutdown()
+        srv.server_close()

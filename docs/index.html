@@ -71,6 +71,7 @@
       <button class="tab-btn active" data-tab="auditor">1. HTTP &amp; OWASP Posture Auditor</button>
       <button class="tab-btn" data-tab="cvss">2. Official CVSS v3.1 Calculator</button>
       <button class="tab-btn" data-tab="cli">3. CLI Pipeline &amp; 30-Class Checks</button>
+      <button class="tab-btn" data-tab="ai">4. AI Security &amp; CLI Assistant</button>
     </div>
 
     <!-- TAB 1: AUDITOR -->
@@ -132,13 +133,45 @@
         <p class="muted" style="margin-bottom:10px;">Run the full multi-threaded Python pipeline locally against authorized lab targets with automatic <code>.pipeline_state.json</code> resume and AI triage:</p>
         <div class="grid" style="margin-bottom:12px;">
           <label>Authorized Target URL<input id="cliTarget" value="http://127.0.0.1:5000" /></label>
-          <label>Scan Profile<select id="cliProfile"><option value="full">Full OWASP Top 10:2025 + Recon</option><option value="fast">Fast Differential XSS/SQLi/Headers</option><option value="api">OpenAPI / GraphQL / CORS</option></select></label>
+          <label>Scan Profile<select id="cliProfile"><option value="posture">Passive HTTP Posture Audit (Any Domain)</option><option value="full">Full OWASP Top 10:2025 + Recon (Lab / Allowlist)</option><option value="fast">Fast Differential XSS/SQLi/Headers (Lab)</option><option value="api">OpenAPI / GraphQL / CORS (Lab)</option></select></label>
         </div>
         <pre id="cliOut"></pre>
         <div class="row" style="margin-top:12px;">
           <a class="btn primary" href="https://github.com/Little-Sufi/SecLoop">Open SecLoop Repository</a>
           <a class="btn" href="https://github.com/Little-Sufi/SecLoop/blob/main/00-Complete-SecLoop-Guide.md">Read 30-Class Playbook</a>
         </div>
+      </div>
+    </section>
+
+    <!-- TAB 4: AI ASSISTANT -->
+    <section id="tab-ai" class="panel">
+      <div class="card">
+        <h3>AI Security &amp; CLI Command Assistant</h3>
+        <p class="muted" style="margin-bottom:12px;">Get instant remediation guidance, OWASP Top 10:2025 explanations, CVSS breakdown, and SecLoop CLI flag recommendations using live findings from Tabs 1–2.</p>
+        <div class="grid" style="margin-bottom:12px;">
+          <label>AI Provider
+            <select id="aiProvider">
+              <option value="pollinations">Pollinations (Zero-Key Free AI)</option>
+              <option value="ollama">Local Ollama (127.0.0.1:11434)</option>
+              <option value="gemini">Google Gemini (API Key)</option>
+              <option value="openrouter">OpenRouter (API Key)</option>
+              <option value="groq">Groq (API Key)</option>
+            </select>
+          </label>
+          <label>Model ID<input id="aiModel" value="openai" placeholder="openai / llama3.2 / gemini-2.5-flash" /></label>
+          <label>API Key (Not needed for Pollinations/Ollama)<input id="aiKey" type="password" placeholder="Optional — saved locally in browser" /></label>
+        </div>
+        <div class="row" style="margin-bottom:10px;">
+          <button class="btn" type="button" data-ai-preset="audit">Triage Current Audit Findings</button>
+          <button class="btn" type="button" data-ai-preset="cvss">Explain Current CVSS Vector</button>
+          <button class="btn" type="button" data-ai-preset="cli">Draft SecLoop CLI Parameters</button>
+        </div>
+        <textarea id="aiPromptInput" style="min-height:95px;" placeholder="Ask for header remediation snippets (Nginx/Cloudflare/Express), SecLoop CLI usage, or verification methodology..."></textarea>
+        <div class="row" style="margin-top:10px;">
+          <button class="btn primary" id="aiAskBtn" type="button">Ask AI Assistant</button>
+          <span id="aiStatus" class="muted">Ready (Pollinations zero-key enabled).</span>
+        </div>
+        <pre id="aiResponseOut" style="margin-top:14px;min-height:110px;white-space:pre-wrap;line-height:1.55;">AI guidance will appear here...</pre>
       </div>
     </section>
 
@@ -252,12 +285,43 @@ Set-Cookie: sessionid=abc123; Path=/
       }
 
       lastFindings = findings;
+      const esc = (s) => String(s ?? "").replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;").replace(/"/g,"&quot;");
       const fails = findings.filter(f => f.sev !== "Pass").length;
       document.getElementById("auditScoreSummary").textContent = `${findings.length} checks run · ${fails} issue(s) found`;
       document.getElementById("auditTableBody").innerHTML = findings.map(f =>
-        `<tr><td><span class="sev sev-${f.sev}">${f.sev}</span></td><td><code>${f.owasp}</code></td><td><strong>${f.check}</strong></td><td>${f.evidence.replace(/</g,"&lt;")}</td><td>${f.rem}</td></tr>`
+        `<tr><td><span class="sev sev-${esc(f.sev)}">${esc(f.sev)}</span></td><td><code>${esc(f.owasp)}</code></td><td><strong>${esc(f.check)}</strong></td><td>${esc(f.evidence)}</td><td>${esc(f.rem)}</td></tr>`
       ).join("");
       document.getElementById("auditStatus").textContent = `Audit complete (${fails} finding(s)).`;
+    }
+
+    function fetchViaOmniforgeBridge(url) {
+      return new Promise((resolve, reject) => {
+        let settled = false;
+        let ws;
+        const timer = setTimeout(() => {
+          if (!settled) { settled = true; try { ws && ws.close(); } catch {} reject(new Error("Bridge timeout")); }
+        }, 4500);
+        try {
+          ws = new WebSocket("ws://127.0.0.1:8765");
+          ws.onopen = () => ws.send(JSON.stringify({ id: "secloop_" + Date.now(), action: "web_fetch", url }));
+          ws.onmessage = (ev) => {
+            if (settled) return;
+            settled = true; clearTimeout(timer);
+            try {
+              const msg = JSON.parse(ev.data);
+              try { ws.close(); } catch {}
+              if (msg.ok && (msg.text || msg.body || msg.headers)) {
+                resolve(msg);
+              } else {
+                reject(new Error(msg.error || "Bridge web_fetch failed"));
+              }
+            } catch (e) { reject(e); }
+          };
+          ws.onerror = () => { if (!settled) { settled = true; clearTimeout(timer); reject(new Error("Bridge offline")); } };
+        } catch (e) {
+          if (!settled) { settled = true; clearTimeout(timer); reject(e); }
+        }
+      });
     }
 
     document.getElementById("loadSampleRespBtn").addEventListener("click", () => {
@@ -279,7 +343,18 @@ Set-Cookie: sessionid=abc123; Path=/
         document.getElementById("rawHeadersInput").value = hdrText + "\n" + body;
         runAudit();
       } catch (err) {
-        st.textContent = `Browser CORS blocked direct fetch (${err.message}). Paste headers from curl -i ${url} or use SecLoop CLI.`;
+        st.textContent = `Direct CORS blocked (${err.message}); trying OMNIFORGE Local Bridge...`;
+        try {
+          const msg = await fetchViaOmniforgeBridge(url);
+          const hdrObj = msg.headers || {};
+          let hdrText = `HTTP ${msg.status || 200}\n` + Object.entries(hdrObj).map(([k, v]) => `${k}: ${v}`).join("\n");
+          const body = String(msg.body || msg.text || "").slice(0, 6000);
+          document.getElementById("rawHeadersInput").value = hdrText + "\n\n" + body;
+          runAudit();
+          st.textContent = `Fetched via OMNIFORGE Local Bridge. ${st.textContent}`;
+        } catch (bridgeErr) {
+          st.textContent = `CORS blocked direct fetch & Bridge unavailable (${bridgeErr.message}). Run: python3 main.py --posture ${url}`;
+        }
       }
     });
 
@@ -298,12 +373,113 @@ Set-Cookie: sessionid=abc123; Path=/
     function updateCli() {
       const t = document.getElementById("cliTarget").value.trim() || "http://127.0.0.1:5000";
       const p = document.getElementById("cliProfile").value;
-      const flags = p === "full" ? "--owasp-all --recon --cvss --report html" : p === "fast" ? "--xss --sqli --headers --threads 8" : "--cors --openapi --graphql";
-      document.getElementById("cliOut").textContent = `git clone https://github.com/Little-Sufi/SecLoop.git\ncd SecLoop && pip install -r requirements.txt\npython3 main.py --target "${t}" ${flags}`;
+      const cmd = p === "posture"
+        ? `python3 main.py --posture "${t}"`
+        : `python3 main.py --target "${t}" ${p === "full" ? "--owasp-all --recon --cvss --report html" : p === "fast" ? "--xss --sqli --headers --threads 8" : "--cors --openapi --graphql"}`;
+      document.getElementById("cliOut").textContent = `git clone https://github.com/Little-Sufi/SecLoop.git\ncd SecLoop && pip install -r requirements.txt\n${cmd}`;
     }
     document.getElementById("cliTarget").addEventListener("input", updateCli);
     document.getElementById("cliProfile").addEventListener("change", updateCli);
     updateCli();
+
+    // AI Security & CLI Assistant
+    const aiProv = document.getElementById("aiProvider");
+    const aiMod = document.getElementById("aiModel");
+    const aiKeyEl = document.getElementById("aiKey");
+    const aiDefaultModels = { pollinations: "openai", ollama: "llama3.2", gemini: "gemini-2.5-flash", openrouter: "meta-llama/llama-3.3-70b-instruct:free", groq: "llama-3.3-70b-versatile" };
+    try {
+      const saved = JSON.parse(localStorage.getItem("secloop_ai_cfg") || "{}");
+      if (saved.provider) aiProv.value = saved.provider;
+      if (saved.model) aiMod.value = saved.model;
+      if (saved.key) aiKeyEl.value = saved.key;
+    } catch {}
+    aiProv.addEventListener("change", () => {
+      aiMod.value = aiDefaultModels[aiProv.value] || "openai";
+    });
+    document.querySelectorAll("[data-ai-preset]").forEach(btn => {
+      btn.addEventListener("click", () => {
+        const k = btn.dataset.aiPreset;
+        const t = document.getElementById("targetUrl").value.trim() || "target";
+        const vec = document.getElementById("cvssVecOut").textContent;
+        const summary = lastFindings.map(f => `[${f.sev}] ${f.check}: ${f.evidence}`).join("\n");
+        const box = document.getElementById("aiPromptInput");
+        if (k === "audit") {
+          box.value = `Analyze these HTTP posture findings for ${t}, prioritize remediation steps, and provide exact Cloudflare _headers / Nginx configuration fixes:\n\n${summary}`;
+        } else if (k === "cvss") {
+          box.value = `Explain the practical severity and mitigation controls for this vector: ${vec} (${document.getElementById("cvssScoreOut").textContent}).`;
+        } else {
+          box.value = `Recommend exact SecLoop CLI parameters (e.g., --posture, --target, allowlist, --cvss) for verifying HTTP posture and OWASP controls on an authorized target: ${t}`;
+        }
+      });
+    });
+
+    async function callSecurityAI(systemPrompt, userPrompt) {
+      const provider = aiProv.value;
+      const model = (aiMod.value || aiDefaultModels[provider] || "openai").trim();
+      const apiKey = aiKeyEl.value.trim();
+      try { localStorage.setItem("secloop_ai_cfg", JSON.stringify({ provider, model, key: apiKey })); } catch {}
+
+      if (provider === "pollinations") {
+        const r = await fetch("https://text.pollinations.ai/openai", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ model, messages: [{ role: "system", content: systemPrompt }, { role: "user", content: userPrompt }] })
+        });
+        if (!r.ok) throw new Error(`HTTP ${r.status}`);
+        const d = await r.json();
+        return d.choices?.[0]?.message?.content || JSON.stringify(d);
+      }
+      if (provider === "ollama") {
+        const r = await fetch("http://127.0.0.1:11434/api/chat", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ model, stream: false, messages: [{ role: "system", content: systemPrompt }, { role: "user", content: userPrompt }] })
+        });
+        if (!r.ok) throw new Error(`Ollama HTTP ${r.status}`);
+        const d = await r.json();
+        return d.message?.content || JSON.stringify(d);
+      }
+      if (provider === "gemini") {
+        if (!apiKey) throw new Error("Gemini API key required.");
+        const url = `https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(model)}:generateContent?key=${encodeURIComponent(apiKey)}`;
+        const r = await fetch(url, {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ contents: [{ parts: [{ text: `${systemPrompt}\n\n${userPrompt}` }] }] })
+        });
+        if (!r.ok) throw new Error(`Gemini HTTP ${r.status}`);
+        const d = await r.json();
+        return d.candidates?.[0]?.content?.parts?.map(p => p.text).join("") || JSON.stringify(d);
+      }
+      const endpoint = provider === "groq" ? "https://api.groq.com/openai/v1/chat/completions" : "https://openrouter.ai/api/v1/chat/completions";
+      if (!apiKey) throw new Error(`${provider} API key required.`);
+      const r = await fetch(endpoint, {
+        method: "POST",
+        headers: { "Content-Type": "application/json", "Authorization": `Bearer ${apiKey}` },
+        body: JSON.stringify({ model, messages: [{ role: "system", content: systemPrompt }, { role: "user", content: userPrompt }] })
+      });
+      if (!r.ok) throw new Error(`${provider} HTTP ${r.status}`);
+      const d = await r.json();
+      return d.choices?.[0]?.message?.content || JSON.stringify(d);
+    }
+
+    document.getElementById("aiAskBtn").addEventListener("click", async () => {
+      const prompt = document.getElementById("aiPromptInput").value.trim();
+      const st = document.getElementById("aiStatus");
+      const out = document.getElementById("aiResponseOut");
+      if (!prompt) { st.textContent = "Enter a question or pick a preset first."; return; }
+      st.textContent = `Querying ${aiProv.value} (${aiMod.value})...`;
+      out.textContent = "Analyzing...";
+      const sys = "You are SecLoop AI, a defensive application security engineer. Help analyze HTTP posture findings, CVSS v3.1 vectors, OWASP Top 10:2025 defensive configurations, and SecLoop CLI flags for authorized audits. Provide exact remediation snippets.";
+      try {
+        const ans = await callSecurityAI(sys, prompt);
+        out.textContent = ans;
+        st.textContent = `Completed via ${aiProv.value}.`;
+      } catch (e) {
+        out.textContent = `AI request failed: ${e.message}. Verify API key / Ollama CORS or try Pollinations (zero-key).`;
+        st.textContent = "Request failed.";
+      }
+    });
 
     // Initialize with sample
     document.getElementById("rawHeadersInput").value = SAMPLE_VULN;

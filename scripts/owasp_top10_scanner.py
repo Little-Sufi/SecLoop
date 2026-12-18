@@ -93,7 +93,10 @@ class OWASPTop10Scanner:
             if not resp:
                 continue
             if resp.status_code in (200, 301, 302) and len(resp.content) > 0:
-                if any(ind in resp.text.lower() for ind in ("404", "not found", "doesn't exist")):
+                low_text = resp.text.lower()
+                if any(ind in low_text for ind in ("404", "not found", "doesn't exist")):
+                    continue
+                if path in ("/.htaccess", "/.env", "/config.php", "/web.config", "/actuator/env") and ("<html" in low_text or "<!doctype html" in low_text):
                     continue
                 if ctrl is None or resp.status_code != ctrl.status_code or len(resp.content) != len(ctrl.content):
                     self.log_finding(
@@ -145,13 +148,19 @@ class OWASPTop10Scanner:
         print("\n[*] Scanning A02:2025 Security Misconfiguration...")
         resp = self._safe_get(self.target, verify=False)
         if resp:
+            hdrs_low = {k.lower(): v for k, v in resp.headers.items()}
+            csp_val = hdrs_low.get("content-security-policy", "").lower()
             for hdr, sev, desc in (
                 ("Strict-Transport-Security", "Medium", "HSTS header missing; downgrades possible on HTTPS deployments."),
                 ("Content-Security-Policy", "Medium", "CSP header missing; weakens XSS defense-in-depth."),
                 ("X-Content-Type-Options", "Low", "X-Content-Type-Options missing; MIME sniffing risk."),
                 ("X-Frame-Options", "Low", "X-Frame-Options missing; clickjacking risk."),
             ):
-                if hdr not in resp.headers:
+                if hdr == "Strict-Transport-Security" and not self.target.lower().startswith("https://"):
+                    continue
+                if hdr == "X-Frame-Options" and "frame-ancestors" in csp_val:
+                    continue
+                if hdr.lower() not in hdrs_low:
                     self.log_finding(
                         "A02:2025 - Security Misconfiguration",
                         f"Missing {hdr} Header",
@@ -248,7 +257,17 @@ class OWASPTop10Scanner:
     def scan_a05_injection(self):
         print("\n[*] Scanning A05:2025 Injection...")
         sql_payloads = [("' OR 1=1--", "SQL"), ("1 UNION SELECT NULL,NULL--", "SQL")]
-        db_errors = ("mysql", "postgresql", "sqlite", "syntax error", "sql syntax", "ora-")
+        db_errors = (
+            "you have an error in your sql syntax",
+            "sql syntax",
+            "mysql_fetch",
+            "sqlite3.operationalerror",
+            "unclosed quotation mark",
+            "psycopg2.",
+            "pg_query()",
+            "ora-00",
+            "ora-01",
+        )
         for param in ("q", "search", "id", "user", "page"):
             for payload, kind in sql_payloads:
                 resp = self._safe_get(f"{self.target}?{param}={payload}")
