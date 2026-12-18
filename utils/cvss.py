@@ -52,6 +52,9 @@ def score_finding(finding: Dict) -> Tuple[float, str, str]:
         metrics = {"AV": "N", "AC": "L", "PR": "N", "UI": "N", "S": "U", "C": "H", "I": "N", "A": "N"}
     elif "xss" in text:
         metrics = {"AV": "N", "AC": "L", "PR": "N", "UI": "R", "S": "C", "C": "L", "I": "L", "A": "N"}
+    elif "cors" in text:
+        sev = str(finding.get("severity", "Medium")).lower()
+        metrics = {"AV": "N", "AC": "L", "PR": "N", "UI": "R", "S": "U", "C": "H" if sev == "high" else "L", "I": "L", "A": "N"}
     elif "header" in text or "content-security-policy" in text or "clickjacking" in text:
         sev = str(finding.get("severity", "Medium")).lower()
         metrics = {"AV": "N", "AC": "L", "PR": "N", "UI": "R", "S": "U", "C": "L" if sev == "medium" else "N", "I": "L", "A": "N"}

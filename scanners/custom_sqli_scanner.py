@@ -92,7 +92,11 @@ class CustomSQLiScanner:
             self.session.get(test_url, timeout=15, verify=False)
             time_test = time.time() - start_test
             if time_test > time_normal + 3:
-                return True
+                # Second confirmation probe to rule out transient network jitter
+                start_confirm = time.time()
+                self.session.get(test_url, timeout=15, verify=False)
+                if (time.time() - start_confirm) > time_normal + 3:
+                    return True
         except Exception:
             pass
         return False

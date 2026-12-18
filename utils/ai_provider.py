@@ -152,11 +152,12 @@ class AIProviderManager:
         if gemini_key:
             model = os.environ.get("GEMINI_MODEL", "").strip()
             if not model:
-                data = self._http_get_json(f"https://generativelanguage.googleapis.com/v1beta/models?key={gemini_key}")
+                data = self._http_get_json("https://generativelanguage.googleapis.com/v1beta/models", headers={"X-goog-api-key": gemini_key})
                 if isinstance(data, dict):
                     for item in data.get("models", []):
-                        if "generateContent" in item.get("supportedGenerationMethods", []):
-                            model = item.get("name", "").replace("models/", "")
+                        m_id = item.get("name", "").replace("models/", "")
+                        if "generateContent" in item.get("supportedGenerationMethods", []) and not any(x in m_id.lower() for x in ("embed", "aqa", "imagen", "veo", "tts", "robotics")):
+                            model = m_id
                             break
             found.append(DiscoveredProvider("gemini", "https://generativelanguage.googleapis.com/v1beta", model or "auto-detect-on-call", "cloud", "configured"))
 
@@ -216,8 +217,9 @@ class AIProviderManager:
             key = os.environ.get("GEMINI_API_KEY") or os.environ.get("GOOGLE_API_KEY")
             if key and target.model != "auto-detect-on-call":
                 res = self._http_post_json(
-                    f"{target.endpoint}/models/{target.model}:generateContent?key={key}",
+                    f"{target.endpoint}/models/{target.model}:generateContent",
                     {"contents": [{"parts": [{"text": prompt}]}]},
+                    headers={"X-goog-api-key": key},
                 )
                 try:
                     return {"provider": "gemini", "model": target.model, "text": res["candidates"][0]["content"]["parts"][0]["text"].strip()}

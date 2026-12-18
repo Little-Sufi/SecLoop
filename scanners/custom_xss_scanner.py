@@ -81,7 +81,9 @@ class CustomXSSScanner:
                 test_url = self.build_test_url(url, param, payload)
                 try:
                     response = self.session.get(test_url, timeout=5, verify=False)
-                    if payload in response.text:
+                    ctype = response.headers.get("Content-Type", "").lower()
+                    is_renderable = (not ctype) or any(t in ctype for t in ("text/html", "application/xhtml+xml", "image/svg+xml"))
+                    if is_renderable and payload in response.text:
                         # Control check: benign value must not contain the raw XSS payload
                         control_resp = self.session.get(self.build_test_url(url, param, "secloop_safe_ctrl"), timeout=5, verify=False)
                         if payload not in control_resp.text:

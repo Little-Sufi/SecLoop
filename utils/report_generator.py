@@ -1,6 +1,7 @@
 #!/usr/bin/env python3
 # SECLOOP REPORT GENERATOR - WITH CVSS v3.1 SCORING
 # WARNING: LAB-ONLY USE!
+import html
 import json
 import os
 from datetime import datetime
@@ -107,15 +108,15 @@ class ReportGenerator:
         norm = [self.normalize_finding(f) for f in findings]
         report_config = self.config.get("report", {})
         cards = "".join([f"""
-    <div class="finding {f['severity'].lower()}">
-        <h3>{f['title']} <span class="severity sev-{f['severity'].lower()}">{f['severity'].upper()} (CVSS {f['cvss_score']})</span></h3>
-        <p><strong>OWASP Category:</strong> {f['owasp_category']} | <strong>Vector:</strong> <code>{f['cvss_vector']}</code></p>
-        <p><strong>Description:</strong> {f['description']}</p>
+    <div class="finding {html.escape(f['severity'].lower())}">
+        <h3>{html.escape(str(f['title']))} <span class="severity sev-{html.escape(f['severity'].lower())}">{html.escape(f['severity'].upper())} (CVSS {html.escape(str(f['cvss_score']))})</span></h3>
+        <p><strong>OWASP Category:</strong> {html.escape(str(f['owasp_category']))} | <strong>Vector:</strong> <code>{html.escape(str(f['cvss_vector']))}</code></p>
+        <p><strong>Description:</strong> {html.escape(str(f['description']))}</p>
         <p><strong>Evidence:</strong></p>
-        <pre>{f['evidence']}</pre>
+        <pre>{html.escape(str(f['evidence']))}</pre>
         <div class="verification">
             <p><strong>Verification Steps:</strong></p>
-            <ol>{''.join([f'<li>{step}</li>' for step in f.get('verification_steps', [])])}</ol>
+            <ol>{''.join([f'<li>{html.escape(str(step))}</li>' for step in f.get('verification_steps', [])])}</ol>
         </div>
     </div>""" for f in norm])
         return f"""<!DOCTYPE html>

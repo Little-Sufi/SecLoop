@@ -69,7 +69,13 @@ class CustomHeaderScanner:
                 if pipeline_stop_requested():
                     print("[HEADERS] Scan stopped by user request.")
                     return findings
+                if header_name == "Strict-Transport-Security" and not url.lower().startswith("https://"):
+                    continue
                 header_name_lower = header_name.lower()
+                if header_name == "X-Frame-Options" and header_name_lower not in headers_lower:
+                    csp_val = headers_lower.get("content-security-policy", "").lower()
+                    if "frame-ancestors" in csp_val:
+                        continue
                 if header_name_lower not in headers_lower:
                     finding = {
                         "vuln_type": "Missing Security Header",
