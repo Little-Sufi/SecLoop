@@ -4,6 +4,7 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>SecLoop — OWASP Top 10:2025 Security Auditing &amp; CVSS v3.1 Workbench</title>
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; connect-src 'self' https: http://127.0.0.1:* http://localhost:* ws://127.0.0.1:* ws://localhost:*; object-src 'none'; base-uri 'self';" />
   <link rel="icon" href="assets/secloop-logo.svg" type="image/svg+xml" />
   <style>
     :root { --bg:#060911; --card:#0d1424; --card2:#090f1d; --border:#1e293b; --text:#e2e8f0; --muted:#94a3b8; --accent:#22d3ee; --accent2:#10b981; --crit:#ef4444; --high:#f97316; --med:#eab308; --low:#38bdf8; }
@@ -37,9 +38,12 @@
     code, pre { font-family:ui-monospace,SFMono-Regular,Menlo,monospace; background:#03060c; border:1px solid var(--border); border-radius:8px; }
     code { padding:2px 6px; font-size:.82rem; }
     pre { padding:12px; overflow-x:auto; font-size:.82rem; color:#cbd5e1; white-space:pre-wrap; }
-    table { width:100%; border-collapse:collapse; margin-top:10px; font-size:.86rem; }
-    th, td { border-bottom:1px solid var(--border); padding:9px 8px; text-align:left; vertical-align:top; }
-    th { color:var(--muted); font-weight:600; font-size:.8rem; text-transform:uppercase; }
+    .table-wrap { width:100%; max-width:100%; overflow-x:auto; -webkit-overflow-scrolling:touch; }
+    table { width:100%; min-width:640px; border-collapse:collapse; margin-top:10px; font-size:.86rem; }
+    th, td { border-bottom:1px solid var(--border); padding:9px 8px; text-align:left; vertical-align:top; overflow-wrap:anywhere; }
+    th { color:var(--muted); font-weight:600; font-size:.8rem; text-transform:uppercase; white-space:nowrap; }
+    td code { overflow-wrap:anywhere; word-break:break-word; }
+    @media (max-width:560px) { .wrap { padding:16px 14px 48px; } .card { padding:14px; } }
     .sev { display:inline-block; padding:2px 8px; border-radius:999px; font-size:.74rem; font-weight:700; }
     .sev-Critical { background:#450a0a; color:#fca5a5; border:1px solid #7f1d1d; }
     .sev-High { background:#431407; color:#fdba74; border:1px solid #9a3412; }
@@ -80,7 +84,7 @@
         <h3>Live Header / Response Posture Auditor</h3>
         <p class="muted" style="margin-bottom:12px;">Fetch a live URL (direct CORS or via OMNIFORGE Local Bridge at <code>ws://127.0.0.1:8765</code>) or paste raw HTTP response headers &amp; HTML body to run deterministic OWASP A01–A10 checks.</p>
         <div class="row" style="margin-bottom:10px;">
-          <input id="targetUrl" placeholder="https://example.com" value="https://little-sufi.pages.dev/" style="flex:1;min-width:240px;" />
+          <input id="targetUrl" placeholder="https://example.com" value="https://vulnerable-lab.example/" style="flex:1;min-width:220px;" />
           <button class="btn primary" id="fetchAuditBtn">Fetch &amp; Audit URL</button>
           <button class="btn" id="loadSampleRespBtn">Load Vulnerable Sample</button>
           <button class="btn" id="exportMdBtn">Export Report (.md)</button>
@@ -97,10 +101,12 @@
           <h3>Audit Findings</h3>
           <span id="auditScoreSummary" class="muted">No audit run yet.</span>
         </div>
-        <table>
-          <thead><tr><th>Severity</th><th>OWASP 2025</th><th>Check</th><th>Finding &amp; Evidence</th><th>Remediation</th></tr></thead>
-          <tbody id="auditTableBody"></tbody>
-        </table>
+        <div class="table-wrap">
+          <table>
+            <thead><tr><th>Severity</th><th>OWASP 2025</th><th>Check</th><th>Finding &amp; Evidence</th><th>Remediation</th></tr></thead>
+            <tbody id="auditTableBody"></tbody>
+          </table>
+        </div>
       </div>
     </section>
 
@@ -260,7 +266,17 @@ Set-Cookie: sessionid=abc123; Path=/
       if (!hdrs["content-security-policy"]) {
         add("Medium", "A05:2025 Security Misconfiguration", "Missing Content-Security-Policy", "No CSP header detected.", "Add a strict CSP header: default-src 'self'; script-src 'self'.");
       } else {
-        add("Pass", "A05:2025 Security Misconfiguration", "Content-Security-Policy Present", hdrs["content-security-policy"].slice(0, 120), "Verify no unsafe-eval / wildcard script-src.");
+        const csp = hdrs["content-security-policy"];
+        const weakFlags = [];
+        if (/unsafe-eval/i.test(csp)) weakFlags.push("'unsafe-eval'");
+        const scriptPart = (csp.match(/script-src\s+([^;]+)/i) || csp.match(/default-src\s+([^;]+)/i) || [])[1] || "";
+        if (/'unsafe-inline'/i.test(scriptPart)) weakFlags.push("script 'unsafe-inline'");
+        if (/(^|\s)\*(\s|$)/.test(scriptPart)) weakFlags.push("wildcard '*'");
+        if (weakFlags.length) {
+          add("Medium", "A05:2025 Security Misconfiguration", "Weak Content-Security-Policy", `Weak directive(s): ${weakFlags.join(", ")} in ${csp.slice(0, 120)}`, "Remove 'unsafe-inline', 'unsafe-eval', and wildcards from script-src/default-src; use nonces or hashes.");
+        } else {
+          add("Pass", "A05:2025 Security Misconfiguration", "Content-Security-Policy Present", csp.slice(0, 120), "No unsafe-eval, script unsafe-inline, or wildcard script-src detected.");
+        }
       }
       if (!hdrs["strict-transport-security"]) {
         add("Medium", "A02:2025 Cryptographic Failures", "Missing HSTS Header", "Strict-Transport-Security absent.", "Set Strict-Transport-Security: max-age=31536000; includeSubDomains.");
@@ -481,9 +497,10 @@ Set-Cookie: sessionid=abc123; Path=/
       }
     });
 
-    // Initialize with sample
+    // Initialize with sample fixture clearly labeled
     document.getElementById("rawHeadersInput").value = SAMPLE_VULN;
     runAudit();
+    document.getElementById("auditStatus").textContent = "Showing sample vulnerable lab fixture (paste raw headers or fetch a live URL above).";
   </script>
 </body>
 </html>
